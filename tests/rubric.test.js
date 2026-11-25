@@ -236,8 +236,8 @@ test('functional register, illustrative dialogue and ordinary inference remain v
   assert.match(FOUNDATION,/Illustrative dialogue is useful unless prescribed as inevitable/);
   assert.match(FOUNDATION,/avoiding unwanted touch permits initiating contact/);
 });
-test('classification and app stamp are 5.7',()=>{
-  assert.equal(APP_VERSION,'5.7');
+test('classification and app stamp are 5.7.5',()=>{
+  assert.equal(APP_VERSION,'5.7.5');
   const rep=validateAudit(fixture(),kind);
   assert.match(reportToMarkdown(rep),/App version: \*\*5\.7\*\*/);
   assert.match(renderAudit(rep),/v5\.7/);

@@ -59,7 +59,7 @@ test('What\'s New explicitly documents shipped 5.5 features and historical versi
    'Structured card editor','Side-by-side comparison','Remake field diff','Static technical lint','Persistent design decisions','Example dialogue lifecycle',"Creator's Notes Notes",'Readable, characterful reports','OOC / Analyzer Notes','OpenRouter reasoning effort'])
    assert.ok(html.includes(feature),feature);
  assert.ok(html.includes('5.2.1 · Every greeting counts'));
- assert.ok(html.includes('Card Analyzer <span>5.7</span>'));
+ assert.ok(html.includes('Card Analyzer <span>5.7.5</span>'));
  const guide=readFileSync(new URL('../CLAUDE.md',import.meta.url),'utf8');
  const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
  assert.match(guide,/temporary register conditioning/);

@@ -272,3 +272,5 @@ input[type=search]{width:100%;background:#11151e;color:var(--ink);border:1px sol
 
 /* Keep optional auditor guidance compact without shrinking the card editor. */
 #analyzerNotes{height:145px;min-height:105px}
+
+.model-favorite{font-size:1rem;line-height:1;color:var(--muted)}.model-favorite.favorited{color:#f5d17a;border-color:#b99445;background:#f5d17a14}

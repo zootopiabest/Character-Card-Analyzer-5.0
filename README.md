@@ -1,4 +1,10 @@
-# Card Analyzer 5.7 (alpha)
+# Card Analyzer 5.7.5 (alpha)
+
+## 5.7.5 release (2026-11-25)
+
+- OpenRouter favorites replace hard-coded recommended models. Star or unstar any active model, use the Favorites filter, and keep the same search, sort, prices and descriptions.
+- Favorites persist locally in this browser, starting empty. Successful catalog refreshes remove deprecated endpoints (non-null expiration date) and delisted model IDs from the browser and saved favorites. Failed or empty catalog responses preserve preferences. The first opening per session refreshes the list; later openings refresh stale catalogs, or refresh manually at any time.
+- Manual model IDs remain available; no silent replacement of the selected model. No scoring or rubric changes.
 
 ## 5.7 same-version selectable Design Considerations fix (2026-11-12)
 
@@ -57,7 +63,7 @@
 
 
 
-**Version check:** The footer says `Runtime 5.7 loaded` only after that JavaScript build runs. Downloaded reports also include `App version: 5.7`. If the footer has an older version, use **Reload to update** when offered, or close all analyzer windows and reopen while online. Before the first installation, a normal browser refresh loads the new code. Asset URLs are version-tagged to avoid stale deployment files.
+**Version check:** The footer says `Runtime 5.7.5 loaded` only after that JavaScript build runs. Downloaded reports also include `App version: 5.7.5`. If the footer has an older version, use **Reload to update** when offered, or close all analyzer windows and reopen while online. Before the first installation, a normal browser refresh loads the new code. Asset URLs are version-tagged to avoid stale deployment files.
 
 This is a fresh, static browser application with an independent modular grading system. It is not a migration or a rewrite in the existing repo. It uses no backend, no package installation and no build step. The small JSON repair dependency is vendored with its license for local and offline use.
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toBrowserModels, filterAndSortModels, catalogAuthors, formatPrice, selectLatestDeepSeekPro } from "../src/openrouter-models.js";
+import { toBrowserModels, filterAndSortModels, catalogAuthors, formatPrice, selectLatestDeepSeekPro, normalizeFavoriteIds, reconcileFavorites } from "../src/openrouter-models.js";
 import { complete } from "../src/providers.js";
 
 const raw=[
@@ -57,4 +57,20 @@ test("catalog errors never send the unresolved latest selector to completions",a
     await assert.rejects(()=>complete({provider:"openrouter",model:"latest:deepseek-pro",key:"TEST_ONLY"},"s","u"),/503/);
     assert.equal(calls,1);
   } finally {globalThis.fetch=original;}
+});
+
+test("favorites are deduplicated and only active listed models survive a successful refresh",()=>{
+  const ids=["alpha/small","zeta/large","alpha/retired","alpha/gone","alpha/small",null,"alpha/batch:batch"];
+  const catalog=[{id:"alpha/small",expiration_date:null},{id:"zeta/large"},
+    {id:"alpha/retired",expiration_date:"2027-01-01"}];
+  assert.deepEqual(normalizeFavoriteIds(ids),["alpha/small","zeta/large","alpha/retired","alpha/gone"]);
+  assert.deepEqual(toBrowserModels(catalog).map(m=>m.id),["alpha/small","zeta/large"]);
+  assert.deepEqual(reconcileFavorites(ids,catalog),["alpha/small","zeta/large"]);
+  assert.deepEqual(reconcileFavorites(ids,[]),normalizeFavoriteIds(ids));
+  assert.deepEqual(reconcileFavorites(ids,null),normalizeFavoriteIds(ids));
+  assert.deepEqual(reconcileFavorites(["alpha/retired"],[catalog[2]]),[]);
+  assert.deepEqual(reconcileFavorites([],catalog),[]);
+});
+test("latest DeepSeek ignores announced deprecations",()=>{
+  assert.equal(selectLatestDeepSeekPro([{id:"deepseek/deepseek-v10-pro",expiration_date:"2027-01-01"},{id:"deepseek/deepseek-v4-pro"}]).id,"deepseek/deepseek-v4-pro");
 });

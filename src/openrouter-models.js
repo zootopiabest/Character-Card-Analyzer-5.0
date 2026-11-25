@@ -1,18 +1,20 @@
-export const OPENROUTER_MODELS = [
-  { id: "~google/gemini-flash-latest", label: "Gemini Flash — Latest" },
-  { id: "~google/gemini-pro-latest", label: "Gemini Pro — Latest" },
-  { id: "~deepseek/deepseek-v4-flash-latest", label: "DeepSeek Flash — Latest" },
-  { id: "latest:deepseek-pro", label: "DeepSeek Pro — Latest" },
-  { id: "~anthropic/claude-opus-latest", label: "Claude Opus — Latest" },
-  { id: "~anthropic/claude-sonnet-latest", label: "Claude Sonnet — Latest" },
-  { id: "anthropic/claude-opus-4.6", label: "Claude Opus 4.6" },
-  { id: "google/gemini-3.1-pro-preview", label: "Gemini 3.1 Pro" },
-  { id: "google/gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-];
-
+export const FAVORITES_KEY = "card-analyzer-5-openrouter-favorites";
 export const CACHE_KEY = "card-analyzer-5-openrouter-catalog";
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const isListedModel = id => typeof id === "string" && id.includes("/") && !id.endsWith(":batch");
+// OpenRouter marks deprecated endpoints with a non-null expiration_date.
+export const isDeprecatedModel = model => model?.expiration_date != null;
+export const hasCatalogModels = data => Array.isArray(data) && data.some(m => isListedModel(m?.id));
+export function normalizeFavoriteIds(data) {
+  return Array.isArray(data) ? [...new Set(data.filter(isListedModel))] : [];
+}
+export function reconcileFavorites(ids, rawCatalog) {
+  const favorites = normalizeFavoriteIds(ids);
+  // Invalid/empty responses are not authoritative and must never erase preferences.
+  if (!hasCatalogModels(rawCatalog)) return favorites;
+  const available = new Set(toBrowserModels(rawCatalog).map(m => m.id));
+  return favorites.filter(id => available.has(id));
+}
 const perMillion = raw => {
   if (!["string","number"].includes(typeof raw) || raw === "") return null;
   const value = Number(raw);
@@ -20,7 +22,7 @@ const perMillion = raw => {
 };
 export function toBrowserModels(data) {
   if (!Array.isArray(data)) return [];
-  return data.filter(m => isListedModel(m?.id)).map(m => ({
+  return data.filter(m => isListedModel(m?.id) && !isDeprecatedModel(m)).map(m => ({
     id:m.id, name:typeof m.name === "string" && m.name ? m.name : m.id,
     author:m.id.replace(/^~/,"").split("/")[0],
     created:Number.isFinite(m.created) ? m.created : 0,
@@ -54,13 +56,13 @@ export async function fetchOpenRouterCatalog({signal}={}) {
   catch { signal?.throwIfAborted(); throw new Error("Could not reach OpenRouter. Check your connection and retry."); }
   if(!response.ok) throw new Error("OpenRouter error "+response.status+". Try again in a moment.");
   const json=await response.json().catch(()=>null);
-  if(!Array.isArray(json?.data) || !toBrowserModels(json.data).length)
+  if(!hasCatalogModels(json?.data))
     throw new Error("OpenRouter returned no models. Enter a model ID manually or retry.");
   return json.data;
 }
 export function selectLatestDeepSeekPro(catalog) {
   const matches=catalog.flatMap(model=>{
-    const match=typeof model?.id==="string" && model.id.match(/^deepseek\/deepseek-v(\d+(?:\.\d+)*)-pro(?:-\d{4,8})?$/);
+    const match=!isDeprecatedModel(model) && typeof model?.id==="string" && model.id.match(/^deepseek\/deepseek-v(\d+(?:\.\d+)*)-pro(?:-\d{4,8})?$/);
     return match ? [{model,version:match[1].split(".").map(Number)}] : [];
   });
   matches.sort((a,b)=>{

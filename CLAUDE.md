@@ -1,5 +1,9 @@
 # Project continuity contract · Character Card Analyzer 5
 
+## OpenRouter favorites (5.7.5, 2026-11-25)
+- No hard-coded recommendations. Favorites are local model IDs, explicitly starred by the user; never prepopulate them. Preserve search, pricing, descriptions and provider/sort controls. Filter catalog entries with a non-null expiration_date and reconcile saved favorites against successful nonempty catalog responses only; failures preserve preferences. First browser activation refreshes, subsequent activations refresh stale data. Never silently replace a manually selected model or make extra paid calls.
+- Public version 5.7.5 was explicitly requested; future bumps still require owner instruction.
+
 Read this before modifying the analyzer or arguing for reversing an old decision. This is a living log of **what we decided and why**, not a command to automatically agree with the owner. If a request contradicts a documented design choice, point out the conflict and its original reasoning before changing it; the owner can choose to override knowingly.
 
 ## Scope and architecture
