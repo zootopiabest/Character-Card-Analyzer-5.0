@@ -101,3 +101,29 @@ test('OpenRouter native_finish_reason reports length even if finish_reason says 
     });
   } finally {globalThis.fetch=previous;}
 });
+
+test("Flex is opt-in, isolated to OpenRouter, and recorded separately from the actual tier",async()=>{
+  const previous=globalThis.fetch,requests=[];
+  globalThis.fetch=async(_url,options)=>{
+    requests.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({service_tier:"flex",choices:[{finish_reason:"stop",message:{content:'{"ok":true}'}}]}));
+  };
+  try{
+    const prepared=await prepareRun(cfg("openrouter",{flex:true,reasoningEffort:"high"}));
+    await complete(prepared,"system","card");
+    await complete({...prepared,requestLabel:"greeting"},"system","card");
+    assert.equal(requests[0].service_tier,"flex");
+    assert.equal(requests[1].service_tier,"flex");
+    assert.deepEqual(requests[0].reasoning,{effort:"high"});
+    const record=runRecord(prepared);
+    assert.equal(record.settings.serviceTier,"flex");
+    assert.equal(record.settings.timeoutMs,900000);
+    assert.equal(record.requests[0].requestedServiceTier,"flex");
+    assert.equal(record.requests[0].returnedServiceTier,"flex");
+    await complete(cfg("openrouter"),"system","card");
+    assert.equal(requests.at(-1).service_tier,undefined);
+    await complete(cfg("openai",{flex:true}),"system","card");
+    assert.equal(requests.at(-1).service_tier,undefined);
+    assert.equal(runRecord(await prepareRun(cfg("openrouter"))).settings.timeoutMs,300000);
+  }finally{globalThis.fetch=previous;}
+});

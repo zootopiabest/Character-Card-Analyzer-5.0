@@ -2,6 +2,8 @@
 
 ## 5.7.5 release (2026-11-25)
 
+- Optional OpenRouter Flex processing: enable in model settings to send `service_tier: "flex"` on all audit requests. Off by default and remembered locally. Flex permits a 15-minute client timeout per request (normal requests remain at five minutes). No automatic paid retry or app-side tier fallback. Actual tier is recorded if returned by OpenRouter; endpoint-specific Flex pricing is not estimated from standard catalog rates.
+
 - OpenRouter favorites replace hard-coded recommended models. Star or unstar any active model, use the Favorites filter, and keep the same search, sort, prices and descriptions.
 - Favorites persist locally in this browser, starting empty. Successful catalog refreshes remove deprecated endpoints (non-null expiration date) and delisted model IDs from the browser and saved favorites. Failed or empty catalog responses preserve preferences. The first opening per session refreshes the list; later openings refresh stale catalogs, or refresh manually at any time.
 - Manual model IDs remain available; no silent replacement of the selected model. No scoring or rubric changes.

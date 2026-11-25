@@ -100,3 +100,24 @@ test('Clear aborts a run paused in the output review panel',async()=>{
   assert.equal(h.element('analyzeButton').disabled,false);
   assert.equal(h.element('results').hidden,true);
 });
+
+test("Flex setting is opt-in, persists across provider changes, and is captured at Run",async()=>{
+  let received;
+  const h=harness({runSingle:async cfg=>{received=cfg;return fakeResult();}});
+  h.element("provider").value="openrouter";
+  h.element("provider").handlers.change({target:{value:"openrouter"}});
+  assert.equal(h.element("flexSettingsWrap").hidden,false);
+  assert.equal(h.element("flexProcessing").checked,false);
+  h.element("flexProcessing").checked=true;
+  h.element("flexProcessing").handlers.change();
+  assert.equal(JSON.parse(h.storage.get("card-analyzer-5-settings")).providers.openrouter.flex,true);
+  await h.ctx.review.run();
+  assert.equal(received.flex,true);
+  h.element("provider").value="gemini";
+  h.element("provider").handlers.change({target:{value:"gemini"}});
+  assert.equal(h.element("flexSettingsWrap").hidden,true);
+  assert.equal(h.element("flexProcessing").checked,false);
+  h.element("provider").value="openrouter";
+  h.element("provider").handlers.change({target:{value:"openrouter"}});
+  assert.equal(h.element("flexProcessing").checked,true);
+});

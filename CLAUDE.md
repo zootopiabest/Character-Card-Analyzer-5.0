@@ -1,5 +1,8 @@
 # Project continuity contract · Character Card Analyzer 5
 
+## OpenRouter Flex (same-version 5.7.5 update)
+- Explicit opt-in, per-provider saved toggle. Send `service_tier: "flex"` only to OpenRouter; otherwise omit it. Every model request uses the captured run config. Allow a 15-minute Flex client timeout, preserve cancellation and no automatic retries. Record requested/returned tier separately and do not estimate Flex prices from ordinary model catalog rates.
+
 ## OpenRouter favorites (5.7.5, 2026-11-25)
 - No hard-coded recommendations. Favorites are local model IDs, explicitly starred by the user; never prepopulate them. Preserve search, pricing, descriptions and provider/sort controls. Filter catalog entries with a non-null expiration_date and reconcile saved favorites against successful nonempty catalog responses only; failures preserve preferences. First browser activation refreshes, subsequent activations refresh stale data. Never silently replace a manually selected model or make extra paid calls.
 - Public version 5.7.5 was explicitly requested; future bumps still require owner instruction.

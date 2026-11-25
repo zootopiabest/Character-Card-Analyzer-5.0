@@ -10,6 +10,9 @@ export const PROVIDERS = PRESETS;
 export const DEFAULT_MODEL = (name) => PRESETS[name]?.model || "";
 const OPENROUTER_REASONING_EFFORTS = new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 
+const usesFlex=config=>config.provider==="openrouter" && config.flex===true;
+const requestTimeout=config=>config.timeoutMs||(usesFlex(config)?900000:300000);
+
 function failResponse(status, json) {
   const detail = json?.error?.message || json?.message || JSON.stringify(json || {}).slice(0, 300);
   throw new Error("Provider HTTP " + status + ": " + detail);
@@ -19,10 +22,11 @@ async function sendJson(url, headers, body, config) {
   const abort=()=>controller.abort(config.signal.reason);
   config.signal?.throwIfAborted();
   config.signal?.addEventListener('abort',abort,{once:true});
-  const timer=setTimeout(()=>controller.abort(new DOMException('Model request timed out. No automatic retry was sent.','TimeoutError')),config.timeoutMs||300000);
+  const timer=setTimeout(()=>controller.abort(new DOMException('Model request timed out. No automatic retry was sent.','TimeoutError')),requestTimeout(config));
   const entry={purpose:config.requestLabel||'completion',requestedModel:config.requestedModel||config.model,
     sentModel:config.model,maxOutputTokens:config.maxTokens,temperature:config.provider==='gemini'?0.25:null,
     reasoningEffort:config.provider==='openrouter'?(config.reasoningEffort||'default'):null,
+    requestedServiceTier:usesFlex(config)?'flex':null,
     startedAt:new Date().toISOString(),status:'pending'};
   config.requests?.push(entry);
   try {
@@ -38,6 +42,7 @@ async function sendJson(url, headers, body, config) {
   // Native aliases are resolved by the provider's first response; pin later calls.
   if(config.provider==='openrouter'&&config.session?.model.startsWith('~')&&typeof data.model==='string'&&data.model.includes('/')&&!data.model.startsWith('~'))config.session.model=data.model;
   entry.responseId=data.id||data.responseId||null;
+  if(config.provider==="openrouter")entry.returnedServiceTier=data.service_tier||null;
   entry.usage=data.usage||data.usageMetadata||null;
   entry.finishReason=data.choices?.[0]?.finish_reason||data.candidates?.[0]?.finishReason||null;
   return data;
@@ -105,7 +110,7 @@ export function runRecord(config,details={}) {
     requestedModel:config.requestedModel||config.model,resolvedModel:config.session?.model||config.model,
     returnedModels:[...new Set(requests.map(r=>r.model).filter(Boolean))],
     settings:{maxOutputTokens:config.maxTokens,temperature:config.provider==='gemini'?0.25:'provider default',
-      reasoningEffort:config.provider==='openrouter'?(config.reasoningEffort||'default'):'provider default',timeoutMs:config.timeoutMs||300000},
+      reasoningEffort:config.provider==='openrouter'?(config.reasoningEffort||'default'):'provider default',serviceTier:usesFlex(config)?'flex':'provider default',timeoutMs:requestTimeout(config)},
     requests,requestCount:requests.length,outputRepairs:(config.session?.outputRepairs||[]).map(r=>({...r})),...details};
 }
 export async function complete(config, system, user, imageDataUrl = null) {
@@ -157,6 +162,7 @@ export async function complete(config, system, user, imageDataUrl = null) {
       throw new Error('Unsupported OpenRouter reasoning effort: ' + config.reasoningEffort);
     body.reasoning = {effort:config.reasoningEffort};
   }
+  if (usesFlex(config)) body.service_tier = "flex";
   // Newer OpenAI reasoning-model families use max_completion_tokens.
   if (config.provider === "openai" && /^(o[1-9]|gpt-5|gpt-6)/i.test(config.model.trim()))
     body.max_completion_tokens = budget;

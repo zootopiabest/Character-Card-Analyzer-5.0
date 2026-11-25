@@ -45,8 +45,9 @@ function updateRequestPlan(){
     const perGreeting=letters.map(l=>(mode==='single'?selections.modules:l==='A'?selections.modulesA:selections.modulesB)?.includes('greetingBreakdown'));
     const cfg=readConfig();
     const plan=planEstimate({cards,mode,separateGreetings:$('separateGreetings').checked,perGreeting,autoClassifications:classifications,baseOutput:cfg.maxTokens,analyzerNotes:$('analyzerNotes').value});
-    const estimate=estimatePricing(plan,priceForModel(cfg.provider,cfg.model));
-    $('costEstimate').textContent='Approx. '+plan.inputTokens.toLocaleString()+' input tokens · '+plan.maxOutputTokens.toLocaleString()+' total output-token ceiling across '+plan.requestCount+' calls'+(estimate?' · estimated input '+formatUSD(estimate.input)+' · worst-case budget '+formatUSD(estimate.ceiling):' · price unavailable for selected provider/model')+'. Output is a maximum, not a prediction; token counts are approximate.';
+    const flex=cfg.provider==="openrouter"&&cfg.flex;
+    const estimate=flex?null:estimatePricing(plan,priceForModel(cfg.provider,cfg.model));
+    $('costEstimate').textContent='Approx. '+plan.inputTokens.toLocaleString()+' input tokens · '+plan.maxOutputTokens.toLocaleString()+' total output-token ceiling across '+plan.requestCount+' calls'+(estimate?' · estimated input '+formatUSD(estimate.input)+' · worst-case budget '+formatUSD(estimate.ceiling):flex?' · Flex pricing varies by endpoint; tier-specific estimate unavailable':' · price unavailable for selected provider/model')+'. Output is a maximum, not a prediction; token counts are approximate.';
   }catch{$('costEstimate').textContent='Cost estimate unavailable until inputs can be parsed.';}
   $('inputWarnings').textContent=[...new Set(warnings)].join(' ');$('inputWarnings').hidden=!warnings.length;
 }
@@ -85,7 +86,8 @@ function readConfig() {
   return {
     provider:$("provider").value, model:$("model").value.trim(), key:$("apiKey").value.trim(),
     baseUrl:$("apiBase").value.trim(), maxTokens:Number($("maxTokens").value)||16384,
-    reasoningEffort:$("reasoningEffort").value||"default"
+    reasoningEffort:$("reasoningEffort").value||"default",
+    flex:$("flexProcessing").checked===true
   };
 }
 function updateReasoningHint() {
@@ -108,7 +110,7 @@ function updateReasoningHint() {
   hint.classList.toggle("reasoning-warning",warning);
 }
 function updateModelSummary() {
-  $("modelSettingsSummary").textContent=PROVIDERS[$("provider").value].label+" · "+($("model").value.trim()||"Choose a model");
+  $("modelSettingsSummary").textContent=PROVIDERS[$("provider").value].label+" · "+($("model").value.trim()||"Choose a model")+($("provider").value==="openrouter"&&$("flexProcessing").checked?" · Flex":"");
   modelBrowser?.syncSelection();
   updateReasoningHint();
 }
@@ -117,7 +119,7 @@ function persistSettings(providerOverride) {
     const cfg=readConfig();
     if(providerOverride) cfg.provider=providerOverride;
     settings.providers=settings.providers||{};
-    settings.providers[cfg.provider]={model:cfg.model,baseUrl:cfg.baseUrl,maxTokens:cfg.maxTokens,reasoningEffort:cfg.reasoningEffort};
+    settings.providers[cfg.provider]={model:cfg.model,baseUrl:cfg.baseUrl,maxTokens:cfg.maxTokens,reasoningEffort:cfg.reasoningEffort,flex:cfg.provider==="openrouter"&&cfg.flex};
     settings.provider=cfg.provider;settings.modelSettingsOpen=$("modelSettings").open;settings.rememberKey=$("rememberKey").checked;
     settings.separateGreetings=$("separateGreetings").checked;
     localStorage.setItem(storeKey,JSON.stringify(settings));
@@ -133,6 +135,8 @@ function loadProvider(provider) {
   $("maxTokens").value=(settings.outputLimits||{})[mode]||(mode==="compare"?32768:16384);
   $("reasoningEffort").value=saved.reasoningEffort||"default";
   $("reasoningSettingsWrap").hidden=provider!=="openrouter";
+  $("flexProcessing").checked=provider==="openrouter"&&saved.flex===true;
+  $("flexSettingsWrap").hidden=provider!=="openrouter";
   $("apiKey").value=$("rememberKey").checked ? (keys[provider]||"") : "";
   $("customBaseWrap").hidden=provider!=="custom";
   $("openRouterBrowser").hidden=provider!=="openrouter";
@@ -325,8 +329,8 @@ function init() {
     persistSettings(activeProvider);loadProvider(e.target.value);persistSettings();
   });
   $("model").addEventListener("input",updateModelSummary);
-  for(const id of ["model","apiKey","apiBase","maxTokens","reasoningEffort","rememberKey","separateGreetings"]) {
-    $(id).addEventListener("change",()=>{if(id==='maxTokens'){settings.outputLimits=settings.outputLimits||{};settings.outputLimits[mode]=Math.max(1024,Number($('maxTokens').value)||16384);}if(id==='reasoningEffort')updateReasoningHint();persistSettings();updateRequestPlan();});
+  for(const id of ["model","apiKey","apiBase","maxTokens","reasoningEffort","flexProcessing","rememberKey","separateGreetings"]) {
+    $(id).addEventListener("change",()=>{if(id==='maxTokens'){settings.outputLimits=settings.outputLimits||{};settings.outputLimits[mode]=Math.max(1024,Number($('maxTokens').value)||16384);}if(id==='reasoningEffort')updateReasoningHint();if(id==='flexProcessing')updateModelSummary();persistSettings();updateRequestPlan();});
   }
   document.querySelectorAll("[data-mode]").forEach((el)=>el.addEventListener("click",()=>setMode(el.dataset.mode)));
   $("analyzeButton").addEventListener("click",()=>run().catch((err)=>status(err.message,true)));

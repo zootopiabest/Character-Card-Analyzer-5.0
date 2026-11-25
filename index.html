@@ -31,7 +31,7 @@
 <div id="pwaNotice" class="status pwa-notice" hidden><span id="pwaMessage" role="status" aria-live="polite"></span><button id="updateApp" class="quiet-button" type="button" hidden>Reload to update</button></div>
 <main>
 <details id="whatsNew" class="panel whats-new"><summary>✨ What's New <span class="summary-hint">Release notes, by version</span></summary>
-  <details open><summary>5.7.5 · OpenRouter favorites (November 25)</summary><ul><li>Star any active catalog model to save it locally. Favorites replace the hard-coded recommended list.</li><li>Deprecated or delisted models disappear automatically after a successful catalog refresh. Failed refreshes preserve your favorites.</li></ul></details>
+  <details open><summary>5.7.5 · OpenRouter favorites (November 25)</summary><ul><li>Optional Flex processing for OpenRouter requests, with a longer timeout and recorded service tier.</li><li>Star any active catalog model to save it locally. Favorites replace the hard-coded recommended list.</li><li>Deprecated or delisted models disappear automatically after a successful catalog refresh. Failed refreshes preserve your favorites.</li></ul></details>
   <details><summary>5.7 · Design choices are not defects (November 12)</summary>
     <ul>
       <li><strong>No manufactured tradeoffs.</strong> Passive personalities, existing relationships, genres, and user-led pacing are neutral character choices, not sacrificed plot momentum or lost roleplay quality.</li>
@@ -92,6 +92,7 @@
 <div class="field" id="reasoningSettingsWrap" hidden><label for="reasoningEffort">Reasoning effort · OpenRouter</label>
 <select id="reasoningEffort" aria-describedby="reasoningHint"><option value="default">Model default (no override)</option><option value="none">None</option><option value="minimal">Minimal</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="xhigh">Extra high (xhigh)</option><option value="max">Max</option></select>
 <p id="reasoningHint" class="micro" role="status" aria-live="polite">Not every OpenRouter model supports adjustable reasoning. Thinking tokens also count toward the output budget.</p></div>
+<div class="field" id="flexSettingsWrap" hidden><label class="checkline"><input id="flexProcessing" type="checkbox" aria-describedby="flexHint"><span>Use Flex processing · OpenRouter</span></label><p id="flexHint" class="micro">Requests the lower-cost Flex tier where supported. Availability and discounts vary by model and provider; responses may be slower or fail. Allows up to 15 minutes per request, with no automatic retry or standard-tier retry by this app. Displayed catalog prices are not Flex quotes.</p></div>
 </div><label class="checkline"><input id="rememberKey" type="checkbox"><span>Remember API key in this browser</span></label>
 <p class="micro">Your key is never sent to the analyzer repository or a project server. Model requests go directly from your browser to the provider. Remembered keys use local storage on your device.</p>
 
