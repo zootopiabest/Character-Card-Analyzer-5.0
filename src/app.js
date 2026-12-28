@@ -1,6 +1,6 @@
 import {parseCard,greetingsOf} from "./card-context.js?v=5.7.5";
 import { mountImmersionPanel } from "./immersion-panel.js?v=5.7.5";
-import { mountModelBrowser } from "./model-browser.js?v=5.7.5";
+import { mountModelBrowser, mountCustomModelBrowser } from "./model-browser.js?v=5.7.5";
 import { CACHE_KEY } from "./openrouter-models.js?v=5.7.5";
 import { PROVIDERS, DEFAULT_MODEL, prepareRun } from "./providers.js?v=5.7.5";
 import { SPECIALISTS, SPECIALIST_KEYS } from "./rubrics/specialists.js?v=5.7.5";
@@ -16,7 +16,7 @@ import {diffCardFields} from './card-diff.js?v=5.7.5';
 import {mountOutputReview} from './output-review.js?v=5.7.5';
 
 const $ = (id) => document.getElementById(id);
-let modelBrowser=null,activeProvider=null,immersionPanel=null,outputReview=null;const fieldEditors={};
+let modelBrowser=null,customModelBrowser=null,activeProvider=null,immersionPanel=null,outputReview=null;const fieldEditors={};
 let mode = "single", result = null, resultMode = "single", cardImage = null, busy = false;
 let failedRawResponse = null;
 let runId=0,runController=null;let historyItems=[];
@@ -111,7 +111,8 @@ function updateReasoningHint() {
 }
 function updateModelSummary() {
   $("modelSettingsSummary").textContent=PROVIDERS[$("provider").value].label+" · "+($("model").value.trim()||"Choose a model")+($("provider").value==="openrouter"&&$("flexProcessing").checked?" · Flex":"");
-  modelBrowser?.syncSelection();
+  if (activeProvider==="openrouter") modelBrowser?.syncSelection();
+  if (activeProvider==="custom") customModelBrowser?.syncSelection();
   updateReasoningHint();
 }
 function persistSettings(providerOverride) {
@@ -139,8 +140,10 @@ function loadProvider(provider) {
   $("flexSettingsWrap").hidden=provider!=="openrouter";
   $("apiKey").value=$("rememberKey").checked ? (keys[provider]||"") : "";
   $("customBaseWrap").hidden=provider!=="custom";
+  customModelBrowser?.reset();
+  $("customModelBrowser").hidden=provider!=="custom";
   $("openRouterBrowser").hidden=provider!=="openrouter";
-  $("modelBrowserHint").hidden=provider!=="openrouter";
+  $("modelBrowserHint").hidden=provider!=="openrouter" && provider!=="custom";
   updateModelSummary();
   if(provider==="openrouter" && $("modelSettings").open) modelBrowser?.activate();
 }
@@ -316,9 +319,11 @@ function init() {
   $("separateGreetings").checked=settings.separateGreetings===true;
   $("provider").value=PROVIDERS[settings.provider]?settings.provider:"gemini";
   loadProvider($("provider").value);
-  modelBrowser=mountModelBrowser({getModel:()=>$("model").value.trim(),onSelect:id=>{
-    $("model").value=id;persistSettings();updateModelSummary();
-  }});
+  const modelSelection={getModel:()=>$("model").value.trim(),onSelect:id=>{
+    $("model").value=id;persistSettings();updateModelSummary();updateRequestPlan();
+  }};
+  modelBrowser=mountModelBrowser(modelSelection);
+  customModelBrowser=mountCustomModelBrowser(modelSelection);
   $("modelSettings").open=settings.modelSettingsOpen!==false;
   if($("provider").value==="openrouter" && $("modelSettings").open) modelBrowser.activate();
   $("modelSettings").addEventListener("toggle",()=>{
@@ -329,6 +334,14 @@ function init() {
     persistSettings(activeProvider);loadProvider(e.target.value);persistSettings();
   });
   $("model").addEventListener("input",updateModelSummary);
+  $("apiBase").addEventListener("change",()=>{
+    // A remembered custom key belongs to the previous server.
+    const previous=settings.providers?.custom?.baseUrl;
+    if (activeProvider!=="custom" || !previous || !$("apiKey").value) return;
+    try { if (new URL(previous).origin===new URL($("apiBase").value).origin) return; } catch {}
+    $("apiKey").value="";
+    $("customModelStatus").textContent="The API host changed. Enter a key for the new provider if needed.";
+  });
   for(const id of ["model","apiKey","apiBase","maxTokens","reasoningEffort","flexProcessing","rememberKey","separateGreetings"]) {
     $(id).addEventListener("change",()=>{if(id==='maxTokens'){settings.outputLimits=settings.outputLimits||{};settings.outputLimits[mode]=Math.max(1024,Number($('maxTokens').value)||16384);}if(id==='reasoningEffort')updateReasoningHint();if(id==='flexProcessing')updateModelSummary();persistSettings();updateRequestPlan();});
   }

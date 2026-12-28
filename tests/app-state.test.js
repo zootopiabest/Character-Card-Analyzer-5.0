@@ -10,23 +10,59 @@ const tick=()=>new Promise(r=>setImmediate(r));
 const fakeResult=()=>({summary:'Snapshot result',run:{inputs:[{label:'Captured card'}],startedAt:'TEST_DATE',resolvedModel:'test',requestCount:1}});
 function harness({classifyCard=async()=>({primary:'character'}),runSingle=async()=>fakeResult(),runComparison=async()=>({...fakeResult(),cardA:{},cardB:{},comparisonWarnings:[]})}={}){
   const els=new Map(),storage=new Map();
+  let customBrowser;
   const element=id=>{
     if(!els.has(id))els.set(id,{id,value:'',checked:false,hidden:false,disabled:false,open:false,innerHTML:'',textContent:'',dataset:{},handlers:{},classList:{toggle(){}},
-      appendChild(){},replaceChildren(){},setAttribute(){},removeAttribute(){},scrollIntoView(){},addEventListener(type,fn){this.handlers[type]=fn;}});
+      appendChild(){},replaceChildren(){},setAttribute(){},removeAttribute(){},scrollIntoView(){},addEventListener(type,fn){
+        const previous=this.handlers[type];
+        this.handlers[type]=previous?event=>{previous(event);return fn(event);}:fn;
+      }});
     return els.get(id);
   };
   const ctx=vm.createContext({document:{getElementById:element,querySelectorAll:()=>[],createElement:()=>element(Symbol())},
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     mountImmersionPanel:()=>({snapshot:()=>({modules:[],modulesA:[],modulesB:[]}),setMode(){}}),mountModelBrowser:()=>({syncSelection(){},activate(){}}),
-    PROVIDERS:{gemini:{label:'Gemini'},openrouter:{label:'OpenRouter'}},CACHE_KEY:'card-analyzer-5-openrouter-catalog',DEFAULT_MODEL:()=> 'test-model',SPECIALISTS,SPECIALIST_KEYS,parseCard,greetingsOf,extractCardText,
+    mountCustomModelBrowser:options=>(customBrowser={...options,syncSelection(){},reset(){}}),
+    URL,PROVIDERS:{gemini:{label:'Gemini'},openrouter:{label:'OpenRouter'},custom:{label:'Custom'}},CACHE_KEY:'card-analyzer-5-openrouter-catalog',DEFAULT_MODEL:()=> 'test-model',SPECIALISTS,SPECIALIST_KEYS,parseCard,greetingsOf,extractCardText,
     mountOutputReview,mountFieldEditor:()=>({refresh(){}}),allReports:async()=>[],saveReport:async()=>{},pinReport:async()=>{},removeReport:async()=>{},clearReports:async()=>{},exportAllReports:async()=>'{}',
     planEstimate:({baseOutput})=>({inputTokens:0,mainOutput:baseOutput||16384,maxOutputTokens:baseOutput||16384,requestCount:1}),priceForModel:()=>null,estimatePricing:()=>null,formatUSD:()=>'$0',
     diffCardFields:()=>[],AbortController,DOMException,prepareRun:async c=>c,classifyCard,runSingle,runComparison,renderAudit:r=>r.summary,renderComparison:()=> 'comparison',APP_VERSION:'test'});
   vm.runInContext(source+'\nglobalThis.review={run,setMode,updateRequestPlan};',ctx);
   for(const letter of ['A','B']){element('card'+letter).value='CARD_'+letter;element('primary'+letter).value='character';element('secondary'+letter).value='none';}
   element('apiKey').value='TEST_ONLY';element('comparisonType').value='independent';
-  return {ctx,element,storage};
+  return {ctx,element,storage,customBrowser};
 }
+test('custom models use the editable, saved Model ID and a new host clears the old key',async()=>{
+  let received;
+  const {element,storage,customBrowser}=harness({runSingle:async cfg=>{received=cfg;return fakeResult();}});
+  const switchTo=value=>{element('provider').value=value;element('provider').handlers.change({target:{value}});};
+  assert.equal(element('customModelBrowser').hidden,true);
+  switchTo('custom');
+  assert.equal(element('customModelBrowser').hidden,false);
+  assert.equal(element('openRouterBrowser').hidden,true);
+  element('apiBase').value='https://one.example/v1';
+  element('apiBase').handlers.change();
+  element('apiKey').value='TEST_ONLY';
+  customBrowser.onSelect('model:8b');
+  assert.equal(element('model').value,'model:8b');
+  assert.match(element('modelSettingsSummary').textContent,/model:8b/);
+  assert.equal(JSON.parse(storage.get('card-analyzer-5-settings')).providers.custom.model,'model:8b');
+  assert.equal(storage.has('card-analyzer-5-settings-keys'),false);
+  await element('analyzeButton').handlers.click();
+  assert.equal(received.model,'model:8b');
+  element('rememberKey').checked=true;
+  element('rememberKey').handlers.change();
+  switchTo('openrouter');
+  assert.equal(element('customModelBrowser').hidden,true);
+  switchTo('custom');
+  assert.equal(customBrowser.getModel(),'model:8b');
+  assert.equal(element('apiKey').value,'TEST_ONLY');
+  element('apiBase').value='https://two.example/v1';
+  element('apiBase').handlers.change();
+  assert.equal(element('apiKey').value,'');
+  assert.equal(JSON.parse(storage.get('card-analyzer-5-settings-keys')).custom,'');
+  assert.equal(customBrowser.getModel(),'model:8b');
+});
 test('clear cancels and invalidates a run even if its completion ignores cancellation',async()=>{
   let resolveAudit,signal;
   const h=harness({runSingle:cfg=>{signal=cfg.signal;return new Promise(r=>resolveAudit=r);}});

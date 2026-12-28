@@ -57,7 +57,7 @@ test('precache is a complete matching release under the GitHub Pages subpath',()
 });
 test('versioned cache installs a fresh release shell and bypasses old HTTP cache',async()=>{
   const w=worker();assert.equal(w.state.VERSION,'5.7.5');
-  assert.notEqual(w.state.CACHE,w.state.PREFIX+'5.6:context-slop-2');
+  assert.notEqual(w.state.CACHE,w.state.PREFIX+'5.7.5:favorites-flex-2');
   await w.dispatch('install');
   assert.equal(w.cachedRequests.length,w.state.SHELL.length);
   assert.ok(w.cachedRequests.every(r=>r instanceof Request&&r.cache==='reload'));
@@ -75,6 +75,7 @@ test('service worker never intercepts provider traffic, uploads, other projects 
   for(const request of [
     {url:'https://api.openai.com/v1/chat/completions',method:'POST'},
     {url:'https://openrouter.ai/api/v1/models',method:'GET'},
+    {url:scope+'v1/models',method:'GET'},
     {url:scope+'api',method:'POST'},
     {url:'https://example.github.io/Character-card-Analyzer/',method:'GET',mode:'navigate'},
     {url:scope+'private-report.json',method:'GET'},
