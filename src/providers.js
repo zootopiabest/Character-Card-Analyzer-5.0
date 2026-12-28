@@ -49,19 +49,66 @@ async function sendJson(url, headers, body, config) {
   }catch(error){entry.status='failed';entry.error=controller.signal.aborted?String(controller.signal.reason?.message||'Cancelled'):String(error.message);throw controller.signal.aborted?controller.signal.reason:error;}
   finally{entry.completedAt=new Date().toISOString();clearTimeout(timer);config.signal?.removeEventListener('abort',abort);}
 }
-function baseUrl(config) {
+function apiEndpoint(config, path) {
   switch (config.provider) {
-    case "openai": return "https://api.openai.com/v1";
-    case "openrouter": return "https://openrouter.ai/api/v1";
-    case "deepseek": return "https://api.deepseek.com";
+    case "openai": return "https://api.openai.com/v1/" + path;
+    case "openrouter": return "https://openrouter.ai/api/v1/" + path;
+    case "deepseek": return "https://api.deepseek.com/" + path;
     case "custom": {
-      const base = config.baseUrl?.trim().replace(/\/+$/g, "");
-      if (!base || !/^https:\/\//i.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base))
+      const base = config.baseUrl?.trim();
+      if (!base) throw new Error("Enter a custom API base URL first.");
+      let url;
+      try { url = new URL(base); } catch { throw new Error("Enter a valid custom API URL, including https://."); }
+      const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
         throw new Error("Custom API URL must use HTTPS, except for localhost.");
-      return base;
+      if (url.username || url.password || url.hash)
+        throw new Error("Use a custom API base URL without credentials or a fragment.");
+      // Accept a pasted endpoint as well as an API root. Keep the provider's path prefix.
+      url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/(?:chat\/completions|models)$/, "") + "/" + path;
+      return url.href;
     }
     default: throw new Error("Unknown provider.");
   }
+}
+export async function fetchCustomModels({baseUrl, key, signal}) {
+  const url = apiEndpoint({provider:"custom",baseUrl}, "models");
+  const token = key?.trim();
+  const timeout = AbortSignal.timeout(15000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  let response, json;
+  try {
+    response = await fetch(url, {
+      method:"GET", cache:"no-store", credentials:"omit", signal:requestSignal,
+      headers:token ? {Authorization:"Bearer " + token} : {}
+    });
+    if (response.ok) json = await response.json();
+  } catch {
+    signal?.throwIfAborted();
+    if (timeout.aborted) throw new Error("Fetching models timed out. Try again or enter a model ID manually.");
+    if (response) throw new Error("The model list was not valid JSON. Check the API base URL.");
+    throw new Error("Could not reach the model list. Check the URL, connection and provider’s browser access (CORS).");
+  }
+  // Error bodies may echo credentials. Only display our own messages.
+  if (!response.ok) {
+    const hint = [401,403].includes(response.status) ? "Check your API key and permissions."
+      : [404,405].includes(response.status) ? "Check the API base URL or enter a model ID manually."
+      : "Try again later or enter a model ID manually.";
+    throw new Error("Model list request failed (HTTP " + response.status + "). " + hint);
+  }
+  const rows = Array.isArray(json) ? json : json?.data ?? json?.models;
+  if (!Array.isArray(rows)) throw new Error("Unrecognized model list. Enter a model ID manually.");
+  const models = new Map();
+  for (const row of rows) {
+    const raw = typeof row === "string" ? row : row?.id ?? row?.model ?? row?.name;
+    if (typeof raw !== "string") continue;
+    const id = raw.trim();
+    if (!id || /[\x00-\x1f]/.test(id) || models.has(id)) continue;
+    const name = typeof row?.name === "string" ? row.name.trim() : "";
+    models.set(id, {id, name:name || id});
+  }
+  if (!models.size) throw new Error("The provider returned no model IDs. Enter one manually.");
+  return [...models.values()];
 }
 const messageText = (message) => {
   if (typeof message?.content === "string") return message.content;
@@ -92,7 +139,7 @@ export async function prepareRun(config) {
   config={...config,model:config.model.trim(),requestedModel:config.model.trim(),requests:[],startedAt:new Date().toISOString()};
   config.signal?.throwIfAborted();
   let ceiling=Infinity;
-  if(config.model.startsWith('latest:')||config.model.startsWith('~')){
+  if(config.provider!=='custom' && (config.model.startsWith('latest:')||config.model.startsWith('~'))){
     if(config.provider!=='openrouter')throw new Error('Latest model choices require the OpenRouter provider.');
     if(config.model.startsWith('latest:')){
       if(config.model!=='latest:deepseek-pro')throw new Error('Unknown latest-model family.');
@@ -167,7 +214,7 @@ export async function complete(config, system, user, imageDataUrl = null) {
   if (config.provider === "openai" && /^(o[1-9]|gpt-5|gpt-6)/i.test(config.model.trim()))
     body.max_completion_tokens = budget;
   else body.max_tokens = budget;
-  const endpoint = baseUrl(config).replace(/\/chat\/completions$/,"") + "/chat/completions";
+  const endpoint = apiEndpoint(config, "chat/completions");
   const result = await sendJson(endpoint,
     { Authorization: "Bearer " + config.key.trim(),
       ...(config.provider === "openrouter" ? {

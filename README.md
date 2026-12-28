@@ -1,5 +1,13 @@
 # Card Analyzer 5.7.5 (alpha)
 
+## Custom model discovery
+
+Choose **Custom OpenAI-compatible** in **Model & API settings**. Enter the provider’s API base URL (such as `https://host.example/v1`) and its key if required, then select **Fetch Models**. Search by name or ID and tap a result to fill in **Model ID**. You can still type an ID directly.
+
+Each click requests `GET /models` under the supplied base URL. A pasted `/chat/completions` or `/models` URL also works. HTTPS is required except on localhost. The lookup sends the current key as a bearer token if present and never sends a card or starts an audit. Changing the API host clears the previous key. Only your selected ID is saved from the list.
+
+Some providers omit the models endpoint or block browser requests through CORS. In those cases, enter the ID manually. A listed model still needs to support chat completions to run an audit.
+
 ## 5.7.5 release (2026-11-25)
 
 - Optional OpenRouter Flex processing: enable in model settings to send `service_tier: "flex"` on all audit requests. Off by default and remembered locally. Flex permits a 15-minute client timeout per request (normal requests remain at five minutes). No automatic paid retry or app-side tier fallback. Actual tier is recorded if returned by OpenRouter; endpoint-specific Flex pricing is not estimated from standard catalog rates.
@@ -223,7 +231,7 @@ For GitHub Pages, enable Pages with **GitHub Actions** as its source under Setti
 
 ## Known alpha limitations
 
-- Runtime simulation of regex-based lorebook activation, group-chat orchestration, custom stress-test modules and model discovery for providers other than OpenRouter are not yet implemented.
+- Runtime simulation of regex-based lorebook activation, group-chat orchestration and custom stress-test modules are not yet implemented. Model discovery is available for OpenRouter and custom OpenAI-compatible endpoints.
 - The application **does not simulate actual LLM roleplay**. Reviews are inference-based and can still be mistaken.
 - Scores are not calibrated across many human-rated bot examples yet. Different models will disagree.
 - AI classification consumes an additional request per card. Set primary and secondary manually to skip it.

@@ -239,8 +239,8 @@ test('functional register, illustrative dialogue and ordinary inference remain v
 test('classification and app stamp are 5.7.5',()=>{
   assert.equal(APP_VERSION,'5.7.5');
   const rep=validateAudit(fixture(),kind);
-  assert.match(reportToMarkdown(rep),/App version: \*\*5\.7\*\*/);
-  assert.match(renderAudit(rep),/v5\.7/);
+  assert.ok(reportToMarkdown(rep).includes('App version: **'+APP_VERSION+'**'));
+  assert.ok(renderAudit(rep).includes('v'+APP_VERSION+' · '));
   assert.match(CLASSIFY_SYSTEM,/secondary/);
 });
 test('JSON parser accepts fenced JSON and rejects nonnumeric score placeholders',()=>{

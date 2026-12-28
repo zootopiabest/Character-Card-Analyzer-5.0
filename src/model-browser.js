@@ -1,9 +1,84 @@
 import { CACHE_KEY, CACHE_MAX_AGE_MS, FAVORITES_KEY, hasCatalogModels, normalizeFavoriteIds,
   reconcileFavorites, toBrowserModels, catalogAuthors, filterAndSortModels, formatPrice,
   fetchOpenRouterCatalog } from "./openrouter-models.js?v=5.7.5";
+import { fetchCustomModels } from "./providers.js?v=5.7.5";
 
 const safe=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const FAVORITES="__favorites__";
+export function mountCustomModelBrowser({getModel,onSelect}) {
+  const $=id=>document.getElementById(id);
+  const button=$("fetchCustomModels"), search=$("customModelSearch");
+  const list=$("customModelList"), status=$("customModelStatus");
+  let models=[], pending=null;
+
+  function syncSelection() {
+    const id=getModel();
+    for (const pick of list.querySelectorAll("[data-model]")) {
+      const selected=pick.dataset.model===id;
+      pick.classList.toggle("selected",selected);
+      pick.setAttribute("aria-pressed",String(selected));
+    }
+    if (models.length) {
+      const count=list.childElementCount;
+      status.textContent=(count ? count+" of "+models.length+" shown" : "No matching models") +
+        (id ? " · Selected: "+id : " · Choose a model to fill in Model ID.");
+    }
+  }
+  function render() {
+    const visible=filterAndSortModels(models,{query:search.value,sort:"name"});
+    list.innerHTML=visible.map(({id,name})=>
+      '<button type="button" class="model-card" data-model="'+safe(id)+'">'+safe(id)+
+      (name===id ? "" : "<small>"+safe(name)+"</small>")+"</button>").join("");
+    list.hidden=!visible.length;
+    list.scrollTop=0;
+    syncSelection();
+  }
+  function setLoading(loading) {
+    button.disabled=loading;
+    button.textContent=loading ? "Fetching…" : "Fetch Models";
+    list.setAttribute("aria-busy",String(loading));
+  }
+  function reset() {
+    pending?.abort();
+    pending=null;
+    models=[];
+    search.value="";
+    search.hidden=list.hidden=true;
+    list.replaceChildren();
+    status.textContent="";
+    status.classList.toggle("catalog-error",false);
+    setLoading(false);
+  }
+  button.addEventListener("click",async()=>{
+    if (pending || $("provider").value!=="custom") return;
+    reset();
+    const controller=new AbortController();
+    pending=controller;
+    setLoading(true);
+    status.textContent="Fetching models…";
+    try {
+      const results=await fetchCustomModels({baseUrl:$("apiBase").value,key:$("apiKey").value,signal:controller.signal});
+      if (controller.signal.aborted) return;
+      models=results;
+      search.hidden=false;
+      render();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      status.textContent=error.message;
+      status.classList.toggle("catalog-error",true);
+    } finally {
+      if (pending===controller) { pending=null; setLoading(false); }
+    }
+  });
+  search.addEventListener("input",render);
+  list.addEventListener("click",event=>{
+    const pick=event.target.closest("button[data-model]");
+    if (pick) onSelect(pick.dataset.model);
+  });
+  for (const id of ["apiBase","apiKey"]) $(id).addEventListener("input",reset);
+  return {reset,syncSelection};
+}
+
 export function mountModelBrowser({getModel,onSelect}) {
   const $=id=>document.getElementById(id);
   let cache=null,loading=false,error="",started=false,infoOpen=null,removedCount=0;
