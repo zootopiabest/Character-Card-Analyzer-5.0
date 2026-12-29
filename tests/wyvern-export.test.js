@@ -1,3 +1,4 @@
+import {clean} from './fixtures/findings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,8 +13,9 @@ const kind={primary:'character',secondary:null};
 const expected=[{id:'first',label:'First Message'},{id:'alternate:0',label:'Greeting 1'},{id:'alternate:1',label:'Greeting 2'}];
 const starts=['FIRST_START','SECOND_START','THIRD_START'];
 const config={provider:'custom',baseUrl:'https://example.invalid',key:'TEST_ONLY',model:'test'};
-const fill=value=>typeof value==='string'?(value.startsWith('NUMBER')?8:'Cited evidence supports the intended function.'):
-  Array.isArray(value)?[]:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,fill(v)]));
+const fill=v=>clean(fillShape(v));
+const fillShape=value=>typeof value==='string'?(value.startsWith('NUMBER')?8:'Cited evidence supports the intended function.'):
+  Array.isArray(value)?[]:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,fillShape(v)]));
 const report=()=>({...fill(reportTemplate(kind,false,{hasAlternates:true,hasExamples:true})),greetingBreakdown:expected.map(g=>({...g,score:8,register:'Quiet',notes:'A plausible, clear start.'}))});
 async function intercept(reply,run){
   const old=globalThis.fetch,prompts=[];
@@ -43,7 +45,7 @@ test('combined mode sends all three Wyvern greetings in one request and returns 
   const {result,prompts}=await intercept(()=>report(),()=>runSingle(config,text,kind,null,['greetingBreakdown'],{separateGreetings:false}));
   assert.equal(prompts.length,1);
   for(const marker of starts)assert.ok(prompts[0].includes(marker));
-  const schema=JSON.parse(prompts[0].split('\n').find(line=>line.startsWith('{"summary":')));
+  const schema=JSON.parse(prompts[0].split('\n').find(line=>line.startsWith('{"findings":')));
   assert.deepEqual(schema.greetingBreakdown.map(({id,label})=>({id,label})),expected);
   assert.deepEqual(result.greetingBreakdown.map(({id,label})=>({id,label})),expected);
   assert.equal(result.greetingBreakdownExpected,3);
@@ -87,7 +89,7 @@ test('an empty grouped alternate keeps the later original slot and nested fenced
 test('missing optional grades report explicit coverage instead of silently looking complete',async()=>{
   const raw=report();raw.greetingBreakdown=raw.greetingBreakdown.slice(0,1);
   const {result,prompts}=await intercept(()=>raw,()=>runSingle(config,text,kind,null,['greetingBreakdown']));
-  assert.equal(prompts.length,1);assert.equal(result.overallScore,8.2);
+  assert.equal(prompts.length,1);assert.equal(result.overallScore,8.4);
   assert.equal(result.greetingBreakdownIncomplete,true);assert.equal(result.optionalWarnings.length,2);
   assert.match(renderAudit(result),/Graded 1 of 3 supplied greetings/);
 });

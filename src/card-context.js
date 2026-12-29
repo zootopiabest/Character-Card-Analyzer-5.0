@@ -173,8 +173,36 @@ export function extractCardText(input) {
   const card=parseCard(input);
   return card.format==='markdown'&&typeof input==='string'?input:renderCard(card,{markers:true});
 }
+// For models and run identities, never flatten field bodies into Markdown headings.
+// JSON preserves order, duplicate fields, and the original extension slots.
+export function promptCard(input) {
+  return JSON.stringify(parseCard(input).sections.map(s=>({
+    field:s.name || 'Unstructured Card Text',
+    ...(s.greetingId ? {id:s.greetingId,originalIndex:s.originalIndex,groupOnly:Boolean(s.groupOnly)} : {}),
+    text:s.body
+  })));
+}
+
+// Wyvern's Markdown exporter also nests notes in its metadata. Keep the raw
+// field intact for editing and detect a nonempty value, including multiline text.
+function hasEmbeddedNotes(section) {
+  if(!/^Card Metadata\b/i.test(section.name || ''))return false;
+  const lines=section.body.split(/\r?\n/);
+  let reading=false;
+  for(const line of lines) {
+    const label=line.match(/^\s*(?:[-*]\s+)?(?:\*\*)?Creator(?:['’]s)? Notes(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i);
+    if(label){
+      if(label[1].trim())return true;
+      reading=true;
+    } else if(reading && line.trim()){
+      if(/^\s*(?:[-*]\s+)?\*\*[^*]+(?::\*\*|\*\*:)/.test(line))reading=false;
+      else return true;
+    }
+  }
+  return false;
+}
 export function cardFeatures(input) {
   const card=parseCard(input),named=pattern=>card.sections.some(s=>s.name&&pattern.test(s.name)&&s.body.trim());
   const greetings=greetingsOf(card);
-  return {hasAlternates:greetings.length>1,hasExamples:named(/^Example Dialogue$/i),hasCreatorNotes:named(/^Creator Notes/i),hasLorebook:named(/^Lorebook$/i)};
+  return {hasAlternates:greetings.length>1,hasExamples:named(/^Example Dialogue$/i),hasCreatorNotes:named(/^Creator Notes/i)||card.sections.some(hasEmbeddedNotes),hasLorebook:named(/^Lorebook$/i)};
 }

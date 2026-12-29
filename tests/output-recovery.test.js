@@ -1,3 +1,4 @@
+import {clean} from './fixtures/findings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {decodeJson,completeJson} from '../src/model-output.js';
@@ -10,8 +11,9 @@ import {escapeProseQuotes} from '../src/quoted-json.js';
 const config={provider:'custom',baseUrl:'https://example.invalid',key:'TEST_SECRET_KEY',model:'test-model',maxTokens:4096};
 const kind={primary:'character',secondary:null};
 const card={data:{name:'Mara',description:'A practical mechanic.',first_mes:'First start.',alternate_greetings:['Another start.']}};
-const fill=v=>typeof v==='string'?(v.startsWith('NUMBER')?8:'Supported finding.'):
-  Array.isArray(v)?[]:Object.fromEntries(Object.entries(v).map(([k,value])=>[k,fill(value)]));
+const fill=v=>clean(fillShape(v));
+const fillShape=v=>typeof v==='string'?(v.startsWith('NUMBER')?8:'Supported finding.'):
+  Array.isArray(v)?[]:Object.fromEntries(Object.entries(v).map(([k,value])=>[k,fillShape(value)]));
 const audit=()=>({...fill(reportTemplate(kind)),profileGreetingCoverage:'All starts supported.'});
 const reply=(raw,finish='stop')=>new Response(JSON.stringify({model:'test-model',choices:[{message:{content:raw},finish_reason:finish}],usage:{completion_tokens:20}}));
 async function withFetch(fetcher,run) {
@@ -60,7 +62,7 @@ test('a full comparison with repeated unescaped prose quotes is recovered withou
   assert.equal(result.cardA.core.reliability.rationale,expected.cardA.core.reliability.rationale);
   assert.deepEqual(result.cardA.designConsiderations,expected.cardA.designConsiderations);
   assert.equal(result.cardB.core.craft.rationale,expected.cardB.core.craft.rationale);
-  assert.equal(result.cardA.overallScore,8.2);assert.equal(result.cardB.overallScore,8.2);
+  assert.equal(result.cardA.overallScore,8.4);assert.equal(result.cardB.overallScore,8.4);
 });
 
 test('local repair preserves unescaped dialogue, Unicode, multiline strings and real zero scores',()=>{
@@ -75,7 +77,7 @@ test('a repaired single audit is schema-validated without another model call',as
   let calls=0;
   const raw=JSON.stringify(audit()).replace(/}$/,',}');
   const result=await withFetch(async()=>{calls++;return reply(raw);},()=>runSingle(config,card,kind));
-  assert.equal(calls,1);assert.equal(result.incomplete,false);assert.equal(result.overallScore,8.2);
+  assert.equal(calls,1);assert.equal(result.incomplete,false);assert.equal(result.overallScore,8.4);
   assert.deepEqual(result.run.outputRepairs,[{request:'main audit',method:'local'}]);
   assert.doesNotMatch(JSON.stringify(result.run),/TEST_SECRET_KEY|rawResponse/);
 });

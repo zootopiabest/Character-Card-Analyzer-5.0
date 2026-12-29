@@ -1,3 +1,4 @@
+import {clean} from './fixtures/findings.js';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isolateGreetings } from "../src/greeting-context.js";
@@ -59,14 +60,12 @@ test("no-greeting and first-only cards remain usable without fabricating other o
 const kind={primary:"character",secondary:null};
 function fakeAudit(withLists=true){
   const criterion=()=>({score:8,rationale:"Sufficient demonstrated characterization -> functional runtime."});
-  return {
+  return clean({
     summary:"A functioning character.",core:Object.fromEntries(Object.keys(CORE_CRITERIA).map(k=>[k,criterion()])),
     specialists:{character:Object.fromEntries(Object.keys(SPECIALISTS.character.criteria).map(k=>[k,criterion()]))},
-    contextSlop:{score:20,removablePercent:{min:10,max:20},evidence:'Profile repeats established motives; compress the repeated explanation while preserving the motive.'},
-  slop:{score:5,evidence:"No filler."},
     ...(withLists?{strengths:[],weaknesses:[]}:{}),
     firstMessageSynergy:"Active first greeting works."
-  };
+  });
 }
 const config={provider:"custom",baseUrl:"https://example.com",key:"fake",model:"fake",maxTokens:8000};
 async function interceptCalls(callback,run){
@@ -114,7 +113,7 @@ test("main audit reviews all openings while diagnostics isolate each separate gr
   checkIsolatedPrompts(prompts,1);
   assert.equal(result.profileGreetingCoverage.includes("THIRD_START"),true);
   assert.equal(result.greetingBreakdown.length,3);
-  assert.equal(result.overallScore,8.2);
+  assert.equal(result.overallScore,8.4);
   assert.deepEqual(result.optionalModules,["greetingBreakdown"]);
 });
 test("head-to-head considers all starts for slop without mixing diagnostic profiles",async()=>{
@@ -146,7 +145,7 @@ for (const separateGreetings of [undefined,false]) {
       assert.equal(result.profileGreetingCoverage,report.profileGreetingCoverage);
       if(modules.length) assert.equal(result.greetingBreakdown.length,3);
       else assert.equal(result.greetingBreakdown,undefined);
-      assert.equal(result.overallScore,8.2);
+      assert.equal(result.overallScore,8.4);
     });
     test(`combined comparison makes one request (separate=${separateGreetings}, extras=${modules})`,async()=>{
       const report={...fakeAudit(false),profileGreetingCoverage:"All starts checked.",

@@ -1,19 +1,19 @@
-import {parseCard,greetingsOf} from "./card-context.js?v=5.7.5";
-import { mountImmersionPanel } from "./immersion-panel.js?v=5.7.5";
-import { mountModelBrowser, mountCustomModelBrowser } from "./model-browser.js?v=5.7.5";
-import { CACHE_KEY } from "./openrouter-models.js?v=5.7.5";
-import { PROVIDERS, DEFAULT_MODEL, prepareRun } from "./providers.js?v=5.7.5";
-import { SPECIALISTS, SPECIALIST_KEYS } from "./rubrics/specialists.js?v=5.7.5";
-import { importCardFile, importPortrait } from "./importer.js?v=5.7.5";
-import { classifyCard, runSingle, runComparison } from "./evaluator.js?v=5.7.5";
-import { renderAudit, renderComparison, reportToMarkdown, downloadText } from "./report.js?v=5.7.5";
-import { APP_VERSION } from "./version.js?v=5.7.5";
-import {planEstimate,priceForModel,estimatePricing,formatUSD} from './cost-estimate.js?v=5.7.5';
-import {saveReport,allReports,pinReport,removeReport,clearReports,exportAllReports} from './report-history.js?v=5.7.5';
-import {lintCard} from './static-lint.js?v=5.7.5';
-import {mountFieldEditor} from './field-editor.js?v=5.7.5';
-import {diffCardFields} from './card-diff.js?v=5.7.5';
-import {mountOutputReview} from './output-review.js?v=5.7.5';
+import {parseCard,greetingsOf} from "./card-context.js?v=5.8";
+import { mountImmersionPanel } from "./immersion-panel.js?v=5.8";
+import { mountModelBrowser, mountCustomModelBrowser } from "./model-browser.js?v=5.8";
+import { CACHE_KEY } from "./openrouter-models.js?v=5.8";
+import { PROVIDERS, DEFAULT_MODEL, prepareRun } from "./providers.js?v=5.8";
+import { SPECIALISTS, SPECIALIST_KEYS } from "./rubrics/specialists.js?v=5.8";
+import { importCardFile, importPortrait } from "./importer.js?v=5.8";
+import { classifyCard, runSingle, runComparison } from "./evaluator.js?v=5.8";
+import { renderAudit, renderComparison, reportToMarkdown, downloadText } from "./report.js?v=5.8";
+import { APP_VERSION } from "./version.js?v=5.8";
+import {planEstimate,priceForModel,estimatePricing,formatUSD} from './cost-estimate.js?v=5.8';
+import {saveReport,allReports,pinReport,removeReport,clearReports,exportAllReports} from './report-history.js?v=5.8';
+import {lintCard} from './static-lint.js?v=5.8';
+import {mountFieldEditor} from './field-editor.js?v=5.8';
+import {diffCardFields} from './card-diff.js?v=5.8';
+import {mountOutputReview} from './output-review.js?v=5.8';
 
 const $ = (id) => document.getElementById(id);
 let modelBrowser=null,customModelBrowser=null,activeProvider=null,immersionPanel=null,outputReview=null;const fieldEditors={};
@@ -41,13 +41,17 @@ function updateRequestPlan(){
   $('greetingSummary').textContent=detected.join(' | ');
   try {
     const cards=letters.map(l=>cardFor(l));
-    const selections=immersionPanel?.snapshot()||{};
-    const perGreeting=letters.map(l=>(mode==='single'?selections.modules:l==='A'?selections.modulesA:selections.modulesB)?.includes('greetingBreakdown'));
+    const extras=immersionPanel?.snapshot()||{};
     const cfg=readConfig();
-    const plan=planEstimate({cards,mode,separateGreetings:$('separateGreetings').checked,perGreeting,autoClassifications:classifications,baseOutput:cfg.maxTokens,analyzerNotes:$('analyzerNotes').value});
+    const plan=planEstimate({cards,mode,separateGreetings:$('separateGreetings').checked,
+      selections:letters.map(l=>({primary:$('primary'+l).value,secondary:$('secondary'+l).value})),
+      modules:mode==='single'?[extras.modules]:[extras.modulesA,extras.modulesB],hasImage:mode==='single'&&Boolean(cardImage),
+      comparisonType:$('comparisonType').value,baseOutput:cfg.maxTokens,analyzerNotes:$('analyzerNotes').value});
     const flex=cfg.provider==="openrouter"&&cfg.flex;
     const estimate=flex?null:estimatePricing(plan,priceForModel(cfg.provider,cfg.model));
-    $('costEstimate').textContent='Approx. '+plan.inputTokens.toLocaleString()+' input tokens · '+plan.maxOutputTokens.toLocaleString()+' total output-token ceiling across '+plan.requestCount+' calls'+(estimate?' · estimated input '+formatUSD(estimate.input)+' · worst-case budget '+formatUSD(estimate.ceiling):flex?' · Flex pricing varies by endpoint; tier-specific estimate unavailable':' · price unavailable for selected provider/model')+'. Output is a maximum, not a prediction; token counts are approximate.';
+    $('costEstimate').textContent='Approx. '+plan.inputTokens.toLocaleString()+' input tokens · '+plan.maxOutputTokens.toLocaleString()+' total output-token ceiling across '+plan.requestCount+' calls'+(estimate?' · estimated input '+formatUSD(estimate.input)+' · estimated text budget at output limit '+formatUSD(estimate.ceiling):flex?' · Flex pricing varies by endpoint; tier-specific estimate unavailable':' · price unavailable for selected provider/model')+'. Based on prompt text. Token counts vary.'+
+      (classifications?' Auto slots estimated as character primary or no secondary.':'')+
+      (mode==='single'&&cardImage?' Image input excluded.':'');
   }catch{$('costEstimate').textContent='Cost estimate unavailable until inputs can be parsed.';}
   $('inputWarnings').textContent=[...new Set(warnings)].join(' ');$('inputWarnings').hidden=!warnings.length;
 }
@@ -177,6 +181,7 @@ function setImage(data,label) {
   if(data) $("portraitPreview").src=data;
   else $("portraitPreview").removeAttribute("src");
   $("artFileLabel").textContent=label||"No image selected";
+  updateRequestPlan();
 }
 function escapeHtml(v) {
   return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;")
@@ -219,11 +224,11 @@ async function run() {
   resetRawResponse();persistSettings();$('results').hidden=true;setBusy(true);
   status('Preparing the selected model and rubric…');
   try{
-    const plan=planEstimate({cards:usedMode==='compare'?[a,b]:[a],mode:usedMode,separateGreetings:optionals.separateGreetings,
-     perGreeting:(usedMode==='compare'?[optionals.modulesA,optionals.modulesB]:[optionals.modules]).map(m=>m.includes('greetingBreakdown')),
-     autoClassifications:selections.slice(0,usedMode==='compare'?2:1).filter(x=>x.primary==='auto'||x.secondary==='auto').length,
-     baseOutput:rawConfig.maxTokens,analyzerNotes:optionals.analyzerNotes});
-   const cfg=await prepareRun({...rawConfig,maxTokens:plan.mainOutput,signal:controller.signal,onOutputIssue:outputReview.review});
+    const plan=planEstimate({cards:usedMode==='compare'?[a,b]:[a],selections,comparisonType,
+      separateGreetings:optionals.separateGreetings,hasImage:usedMode==='single'&&Boolean(image),
+      modules:usedMode==='compare'?[optionals.modulesA,optionals.modulesB]:[optionals.modules],
+      baseOutput:rawConfig.maxTokens,analyzerNotes:optionals.analyzerNotes});
+    const cfg=await prepareRun({...rawConfig,maxTokens:plan.mainOutput,signal:controller.signal,onOutputIssue:outputReview.review});
     const ka=await resolveKind(cfg,a,selections[0],optionals.analyzerNotes,usedMode==='compare'?'A':null);
     const kb=usedMode==='compare'?await resolveKind(cfg,b,selections[1],optionals.analyzerNotes,'B'):null;
     if(id!==runId)return;
@@ -314,6 +319,7 @@ function init() {
     populateSelector("primary"+l,true);populateSelector("secondary"+l,false);wireFiles(l);
     for(const prefix of ["primary","secondary"])$(prefix+l).addEventListener("change",updateRequestPlan);
   });
+  $("comparisonType").addEventListener("change",updateRequestPlan);
   $("analyzerNotes").addEventListener("input",updateRequestPlan);
   $("rememberKey").checked=Boolean(settings.rememberKey);
   $("separateGreetings").checked=settings.separateGreetings===true;

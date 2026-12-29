@@ -1,3 +1,4 @@
+import {clean} from './fixtures/findings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { IMMERSION_MODULES, normalizeModules, modulePrompt, moduleTemplate } from '../src/immersion-modules.js';
@@ -8,8 +9,9 @@ import { renderAudit, renderComparison, reportToMarkdown } from '../src/report.j
 
 const kind = {primary:'character',secondary:null};
 const ids = IMMERSION_MODULES.map(m => m.id);
-const fill = v => typeof v === 'string' ? (v.startsWith('NUMBER') ? 8 : '<img src=x onerror=alert(1)> illustrative text')
-  : Array.isArray(v) ? [fill(v[0])] : Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fill(x)]));
+const fill=v=>clean(fillShape(v));
+const fillShape = v => typeof v === 'string' ? (v.startsWith('NUMBER') ? 8 : '<img src=x onerror=alert(1)> illustrative text')
+  : Array.isArray(v) ? [fillShape(v[0])] : Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fillShape(x)]));
 const fixture = modules => {
   const result=fill(reportTemplate(kind,false,{}, {modules}));
   if(result.topSongs)result.topSongs=Array.from({length:5},()=>({...result.topSongs[0]}));
@@ -120,7 +122,7 @@ test('creator-notes reflection is selected, grounded, non-scoring, and handles m
   assert.match(on,/Do NOT merely recap or paraphrase/);
   assert.ok(!off.includes('creatorNotesNotes'));
   const withoutNotes=singlePrompt(card,kind,false,['creatorNotesNotes']);
-  const schema=JSON.parse(withoutNotes.split('\n').find(line=>line.startsWith('{"summary":')));
+  const schema=JSON.parse(withoutNotes.split('\n').find(line=>line.startsWith('{"findings":')));
   assert.deepEqual(schema.creatorNotesNotes,{notApplicable:'No creator notes supplied.'});
 
   const raw=fill(reportTemplate(kind,false,{hasCreatorNotes:true},{modules:['creatorNotesNotes']}));
@@ -200,7 +202,7 @@ test('comparison extras are independently scoped and shared asks occur once in e
     assert.ok(template.cardB.topSongs);assert.ok(!template.cardA.topSongs);
     assert.equal((prompt.match(/demise: howTheyDie/g)||[]).length,1);
     assert.match(prompt,/ONLY for the card that selected them/);
-    assert.match(prompt,/every main-audit list <=3/);
+    assert.match(prompt,/Limit main bullet lists to 3, excluding findings/);
   }
 });
 test('valid extras survive validation and both exports without affecting score arithmetic',()=>{
@@ -229,7 +231,7 @@ test('missing or malformed extras preserve main report and warn; unsolicited out
   assert.equal(validated.optionalWarnings.length,3);
   assert.ok(validated.datingProfile);assert.ok(!Object.hasOwn(validated,'topSongs'));
   assert.ok(!Object.hasOwn(validated,'demise'));assert.ok(!Object.hasOwn(validated,'greetingBreakdown'));
-  assert.equal(validated.overallScore,8.2);
+  assert.equal(validated.overallScore,8.4);
   assert.match(renderAudit(validated),/Optional output incomplete/);
   assert.match(reportToMarkdown(validated),/Optional output incomplete/);
   const disabled=validateAudit(raw,kind);
@@ -249,7 +251,7 @@ test('invalid per-greeting numbers are rejected; no greeting is a valid empty re
   assert.match(renderAudit(r),/No greeting text supplied/);assert.match(reportToMarkdown(r),/No greeting text supplied/);
 });
 test('saved selections retain deliberate empty lists, ignore unknown IDs, and recover corrupt storage',()=>{
-  const defaults={single:['datingProfile','shoppingList'],compareA:[],compareB:[]};
+  const defaults={single:[],compareA:[],compareB:[]};
   for(const raw of [null,'bad json','null','42','{}']) assert.deepEqual(restoreSelections(raw),defaults);
   assert.deepEqual(restoreSelections('{"single":[],"compareA":["demise","unknown","demise"],"compareB":["topSongs"]}'),{single:[],compareA:['demise'],compareB:['topSongs']});
 });

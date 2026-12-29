@@ -1,5 +1,5 @@
-import { JSONRepairError } from '../utils/JSONRepairError.js?v=5.5';
-import { endsWithCommaOrNewline, insertBeforeLastWhitespace, isControlCharacter, isDelimiter, isDigit, isDoubleQuote, isDoubleQuoteEntity, isDoubleQuoteLike, isFunctionNameChar, isFunctionNameCharStart, isHex, isInsideUnclosedBracket, isQuote, isSingleQuote, isSingleQuoteEntity, isSingleQuoteLike, isSpecialWhitespace, isStartOfValue, isUnquotedStringDelimiter, isValidStringCharacter, isWhitespace, isWhitespaceExceptNewline, matchHtmlEntity, maxHtmlEntityLength, regexUrlChar, regexUrlStart, removeAtIndex, stripLastOccurrence } from '../utils/stringUtils.js?v=5.5';
+import { JSONRepairError } from '../utils/JSONRepairError.js?v=5.8';
+import { endsWithCommaOrNewline, insertBeforeLastWhitespace, isControlCharacter, isDelimiter, isDigit, isDoubleQuote, isDoubleQuoteEntity, isDoubleQuoteLike, isFunctionNameChar, isFunctionNameCharStart, isHex, isInsideUnclosedBracket, isQuote, isSingleQuote, isSingleQuoteEntity, isSingleQuoteLike, isSpecialWhitespace, isStartOfValue, isUnquotedStringDelimiter, isValidStringCharacter, isWhitespace, isWhitespaceExceptNewline, matchHtmlEntity, maxHtmlEntityLength, regexUrlChar, regexUrlStart, removeAtIndex, stripLastOccurrence } from '../utils/stringUtils.js?v=5.8';
 const controlCharacters = {
   '\b': '\\b',
   '\f': '\\f',

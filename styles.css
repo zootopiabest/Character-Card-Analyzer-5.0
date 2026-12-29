@@ -282,3 +282,20 @@ input[type=search]{width:100%;background:#11151e;color:var(--ink);border:1px sol
 #analyzerNotes{height:145px;min-height:105px}
 
 .model-favorite{font-size:1rem;line-height:1;color:var(--muted)}.model-favorite.favorited{color:#f5d17a;border-color:#b99445;background:#f5d17a14}
+
+/* Score-independent warnings stay next to the grade, including comparison view. */
+.critical-findings, .finding-list {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.critical-findings {
+  background: rgba(255, 178, 86, .07);
+  border-color: rgba(255, 178, 86, .5);
+}
+.critical-findings h4 { margin: 0; color: #ffcc86; }
+.critical-findings p { margin: .4rem 0; color: var(--muted); }
+.critical-findings ul, .finding-list ul { margin: .65rem 0 0; padding-inline-start: 1.2rem; }
+.critical-findings li, .finding-list li { margin-top: .45rem; line-height: 1.55; }

@@ -1,11 +1,11 @@
-import { IMMERSION_MODULES, normalizeModules } from "./immersion-modules.js?v=5.7.5";
+import { IMMERSION_MODULES, normalizeModules } from "./immersion-modules.js?v=5.8";
 
 const STORAGE_KEY = "card-analyzer-5-optionals";
 export function restoreSelections(raw) {
   let saved;
   try { saved = JSON.parse(raw || "{}"); } catch {}
   return Object.fromEntries(["single", "compareA", "compareB"].map(key => [key,
-    Array.isArray(saved?.[key]) ? normalizeModules(saved[key]) : key === "single" ? ["datingProfile", "shoppingList"] : []
+    Array.isArray(saved?.[key]) ? normalizeModules(saved[key]) : []
   ]));
 }
 

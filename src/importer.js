@@ -1,6 +1,6 @@
-import {parseCard,extractCardText} from "./card-context.js?v=5.7.5";
-import {readCharx} from "./charx.js?v=5.7.5";
-export {extractCardText,formatLorebook} from "./card-context.js?v=5.7.5";
+import {parseCard,extractCardText} from "./card-context.js?v=5.8";
+import {readCharx} from "./charx.js?v=5.8";
+export {extractCardText,formatLorebook} from "./card-context.js?v=5.8";
 const MAX_FILE=15*1024*1024;
 
 const toDataUrl = (file) => new Promise((resolve,reject) => {

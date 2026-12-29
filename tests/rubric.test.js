@@ -1,3 +1,4 @@
+import {indexFindings,supportLowScores} from './fixtures/findings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIALISTS, SPECIALIST_KEYS } from '../src/rubrics/specialists.js';
@@ -13,11 +14,11 @@ const kind = {primary:'character',secondary:null};
 const altFeatures = {hasAlternates:true,hasExamples:true,hasCreatorNotes:true,hasLorebook:true};
 const scores = (keys, score) => Object.fromEntries(keys.map(k => [k,{score,rationale:`${k} is grounded in text -> sustained, criterion-specific consequence`}]));
 const fixture = (which=kind, features={}) => ({
-  summary:'Text supports a grounded finding.',
+  findings:indexFindings(12,14),summary:'Text supports a grounded finding.',
   core:scores(Object.keys(CORE_CRITERIA),8),
   specialists:Object.fromEntries(specialistKeys(which).map(id=>[id,scores(Object.keys(SPECIALISTS[id].criteria),9)])),
   contextSlop:{score:14,removablePercent:{min:10,max:20},evidence:'Profile repeats established motives; compress the repeated explanation while preserving the motive.'},
-  slop:{score:12,evidence:'No meaningful filler.'},
+  slop:{score:12,evidence:'Promotional boilerplate disrupts the opening once.'},
   strengths:['Functional voice'],weaknesses:[],
   firstMessageSynergy:'First opening is appropriate and independent.',
   ...(features.hasAlternates ? {profileGreetingCoverage:'Each independent start has enough support.'} : {}),
@@ -59,7 +60,7 @@ test('numerical integrity retains the 40/45/15 rubric split within 80% quality',
   const two={primary:'character',secondary:'rpg'};
   const item=fixture(two);
   for(const c of Object.values(item.specialists.rpg)) c.score=4;
-  assert.equal(validateAudit(item,two).overallScore,8.0);
+  assert.equal(validateAudit(supportLowScores(item),two).overallScore,8.0);
   item.core.craft.score='10';
   assert.equal(validateAudit(item,two).overallScore,null);
 });
@@ -70,7 +71,7 @@ test('5.7 keeps character premises neutral and never emits unsolicited design co
   assert.match(SPECIALISTS.character.criteria.behavioralRange,/Range is not the quantity of outward actions/);
   const prompt=singlePrompt('Quiet, passive character who waits for {{user}}.',kind);
   assert.match(prompt,/PREMISE NEUTRALITY/);
-  assert.match(prompt,/Never emit a mandatory tradeoffs section/);
+  assert.match(prompt,/Never force tradeoffs/);
   assert.match(prompt,/user-led pacing/);
   assert.doesNotMatch(prompt,/designConsiderations/);
   const item=fixture();
@@ -203,8 +204,8 @@ test('visual continuity is conditional and reports invisible details as unknown'
   assert.equal(validateAudit(item,kind).visual,null);
 });
 test('criterion-specific high anchors allow familiar simple characters and ordinary relationships',()=>{
-  assert.match(CORE_CRITERIA.cohesion,/unrelated traits need no common theme/);
-  assert.match(CORE_CRITERIA.reliability,/a simple format can excel/);
+  assert.match(CORE_CRITERIA.cohesion,/[Uu]nrelated traits need no common theme/);
+  assert.match(CORE_CRITERIA.reliability,/[Aa] simple format can excel/);
   assert.match(SPECIALISTS.character.criteria.individuality,/familiar, simple archetype/);
   assert.match(SPECIALISTS.character.criteria.relationshipLogic,/friends, family, colleagues, rivals, strangers/);
   assert.match(SPECIALISTS.character.criteria.relationshipLogic,/romance.*only if supported or promised/);
@@ -219,25 +220,26 @@ test('anti-sycophancy and scope neutrality stay in both modes',()=>{
 });
 test('trauma and comic execution checks survive consolidation',()=>{
   const prompt=singlePrompt('A card',kind);
-  for(const re of [/For 6\+ identify what works/,/mandatory sexual availability/,/sudden boundary collapse/,/setup\/payoff/,/diagnosis punchlines/,/no moral veto/,/before rating, privately distinguish/i])assert.match(prompt,re);
+  for(const re of [/For 6\+ identify what works/,/mandatory sexual availability/,/sudden boundary collapse/,/setup\/payoff/,/diagnosis punchlines/,/without a moral veto/,/Give evidence and effect before each score/i])assert.match(prompt,re);
   assert.match(SPECIALISTS.character.criteria.behavioralRange,/absolute never-refuse or identical-payoff/);
 });
 test('single-home ownership distinguishes context economy, prose and outcomes',()=>{
   assert.match(FOUNDATION,/Choose ONE scoring home per defect/);
-  assert.match(CORE_CRITERIA.inference,/avoidable wording belongs only to Context Slop/);
-  assert.match(CORE_CRITERIA.craft,/persistent-context economy belongs only to Context Slop/);
+  assert.match(CORE_CRITERIA.inference,/missing essential anchors/);
+  assert.match(CORE_CRITERIA.craft,/intended experience through clarity/);
   assert.match(FOUNDATION,/80% rubric quality, 10% slop cleanliness and 10% context efficiency/);
   assert.match(CORE_CRITERIA.inference,/world rules, causal relationships and state/);
+  assert.match(FOUNDATION,/Sole owner of avoidable persistent wording/);
   assert.match(SPECIALISTS.rpg.criteria.mechanics,/prompt delivery and formatting conflicts belong to reliability/);
 });
 test('functional register, illustrative dialogue and ordinary inference remain valid',()=>{
-  assert.match(CORE_CRITERIA.craft,/plain behavioral prose/);
+  assert.match(CORE_CRITERIA.craft,/[Pp]lain behavioral prose/);
   assert.match(FOUNDATION,/infer ordinary reactions/);
   assert.match(FOUNDATION,/Illustrative dialogue is useful unless prescribed as inevitable/);
-  assert.match(FOUNDATION,/avoiding unwanted touch permits initiating contact/);
+  assert.match(FOUNDATION,/Voluntary intimacy/);
 });
-test('classification and app stamp are 5.7.5',()=>{
-  assert.equal(APP_VERSION,'5.7.5');
+test('classification and app stamp are 5.8',()=>{
+  assert.equal(APP_VERSION,'5.8');
   const rep=validateAudit(fixture(),kind);
   assert.ok(reportToMarkdown(rep).includes('App version: **'+APP_VERSION+'**'));
   assert.ok(renderAudit(rep).includes('v'+APP_VERSION+' · '));
@@ -284,19 +286,19 @@ test('frontend-specific scenario overrides are treated as active, not as cross-p
   const single=singlePrompt(imported,kind), comparison=comparePrompt(plain,kind,imported,kind);
   assert.match(single,/INTENDED FRONTEND: Wyvern/);
   assert.match(single,/greeting-specific scenario overrides/);
-  assert.match(single,/Do NOT mention hypothetical unsupported frontend features/);
+  assert.match(single,/Omit speculation about portability/);
   assert.match(comparison,/INTENDED FRONTENDS: A=Unspecified;.* B=Wyvern/);
   assert.match(comparison,/each in its OWN environment/);
-  assert.match(FOUNDATION,/separate UI templates need not appear/);
+  assert.match(FOUNDATION,/[Ss]eparate UI templates need not appear/);
 });
 
 test('frontend rules accept claimed infoboards and context-injected lore rather than inventing failures',()=>{
   const prompt=singlePrompt(formatted({description:'Uses an infoboard to track fear from 0 to 100. Fear does not equal trust.',character_book:{entries:[{enabled:true,constant:true,content:'Fear stays separate from trust.'}]}}),kind);
   assert.match(prompt,/FRONTEND CONTRACT/);
   assert.match(prompt,/Presume advertised facilities/);
-  assert.match(prompt,/missing infoboard UI\/templates/);
+  assert.match(prompt,/missing UI/);
   assert.match(prompt,/keyword entries trigger conditionally by design/);
   assert.doesNotMatch(prompt,/Only verified internal conflicts merit deduction/);
-  assert.match(prompt,/For frontend claims, require supplied evidence/);
+  assert.match(prompt,/Require evidence of operational failure/);
   assert.match(SPECIALISTS.character.criteria.behavioralRange,/without demanding rebellion/);
 });

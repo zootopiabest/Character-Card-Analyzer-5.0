@@ -1,3 +1,3 @@
 // Single runtime version stamp for UI and exported reports.
-export const APP_VERSION = "5.7.5";
+export const APP_VERSION = "5.8";
 

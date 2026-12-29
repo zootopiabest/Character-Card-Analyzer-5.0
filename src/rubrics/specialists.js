@@ -3,12 +3,12 @@ export const SPECIALISTS = {
   character: {
     label: "Standalone character", description: "Portable person across changing scenarios.",
     criteria: {
-      individuality: "Does the supplied perspective support coherent, particular judgments and unscripted choices beyond a label or repeatable gag? High: a usable interpretive lens across fresh situations, even for a familiar, simple archetype. Novelty, surprise, trauma or a catalogue of mini-scenes is not required. Missing anchors belong to inference; judge the distinct perspective those present actually support.",
-      behavioralRange: "Can materially different circumstances produce context-sensitive choices within the intended temperament? High: context-sensitive characterization within stable commitments, including quiet, passive, dependent or enthusiastic behavior. Range is not the quantity of outward actions or character-led plot; silence and restraint may convey different states. Own absolute never-refuse or identical-payoff constraints here, without demanding rebellion, initiative or variety for its own sake.",
-      continuity: "Can portrayal persist and adapt without arbitrary identity resets as scenes change? High: stable recognizable commitments with plausible development. Missing anchors belong to inference; present-tense fact collisions belong to cohesion; true across-time resets belong here.",
-      relationshipLogic: "Do interactions with friends, family, colleagues, rivals, strangers or other intended partners follow usable social expectations and boundaries? High: coherent interpersonal behavior at the promised scope. Evaluate romance, attraction or intimacy only if supported or promised; absence of romance is neither zero nor N/A for this criterion. Own distinct relationship progression/expectation failures, not a compliance lock already charged to behavioralRange or a fact collision charged to cohesion."
+      individuality: "Whose judgment is this? High when a particular interpretive lens is recognizable across new situations, even for a familiar, simple archetype. Generic but predictable behavior may score high on inference alone. A distinctive outlook can lack practical anchors. Ignore novelty and counts of quirks.",
+      behavioralRange: "Can circumstances change choices within the same temperament? Range is not the quantity of outward actions. Silence may convey different states. Own absolute never-refuse or identical-payoff constraints without demanding rebellion.",
+      continuity: "Can identity persist through plausible development? Own arbitrary resets across time. Static contradictions belong to cohesion.",
+      relationshipLogic: "Do interactions with friends, family, colleagues, rivals, strangers or other intended partners reflect their relationships? Own unsupported social expectations or progression. Assess romance only if supported or promised."
     },
-    rules: ["People may simply exist without a plot. Apply the shared agency and trauma checks; do not demand resistance or an unusual archetype."]
+    rules: []
   },
   characterScenario: {
     label: "Character-driven scenario", description: "A situation built to explore a particular person.",

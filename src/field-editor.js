@@ -1,4 +1,4 @@
-import {parseCard,renderCard} from './card-context.js?v=5.5';
+import {parseCard,renderCard} from './card-context.js?v=5.8';
 export function mountFieldEditor({which,onChange}){const raw=document.getElementById('card'+which),container=document.getElementById('fields'+which),toggle=document.getElementById('editorMode'+which);let open=false;
   const build=()=>{container.replaceChildren();if(!raw.value.trim()){container.textContent='Import or paste a card to edit its fields.';return;}let card;try{card=parseCard(raw.value);}catch(e){container.textContent='Cannot safely split this card: '+e.message;return;}
     const info=document.createElement('p');info.className='micro';info.textContent='Individual fields remain part of the same card. Edits preserve field boundaries and greeting identity.';container.append(info);
