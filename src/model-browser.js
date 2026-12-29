@@ -1,7 +1,7 @@
 import { CACHE_KEY, CACHE_MAX_AGE_MS, FAVORITES_KEY, hasCatalogModels, normalizeFavoriteIds,
   reconcileFavorites, toBrowserModels, catalogAuthors, filterAndSortModels, formatPrice,
-  fetchOpenRouterCatalog } from "./openrouter-models.js?v=5.7.5";
-import { fetchCustomModels } from "./providers.js?v=5.7.5";
+  fetchOpenRouterCatalog } from "./openrouter-models.js?v=5.8";
+import { fetchCustomModels } from "./providers.js?v=5.8";
 
 const safe=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const FAVORITES="__favorites__";

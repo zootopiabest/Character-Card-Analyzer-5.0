@@ -1,4 +1,4 @@
-import { optionalSections } from "./immersion-modules.js?v=5.7.5";
+import { optionalSections } from "./immersion-modules.js?v=5.8";
 const safe = (v) => String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const number = (n) => typeof n==='number'&&Number.isFinite(n)?n.toFixed(1):'Unavailable';
 const hasContextScoring = r => r.scoringVersion==='context-slop-1'||Boolean(r.contextSlop);
@@ -105,13 +105,40 @@ function renderOptionals(report) {
     (warnings.length?listBlock('Optional output incomplete',warnings):'')+
     '<div class="extras-grid">'+cards+'</div></details>';
 }
+function findingText(f) {
+  const source=(f.field ? f.field+' · ' : '')+f.owner;
+  const edit=f.shorter===undefined ? '' : ' → '+(f.shorter ? '“'+f.shorter+'”' : '[delete]');
+  return source+' — “'+f.quote+'”'+edit+' — '+f.impact;
+}
+function criticalFindings(r,label='Critical findings') {
+  const items=(r.findings||[]).filter(f=>f.critical);
+  if(!items.length)return '';
+  return '<section class="critical-findings"><h4>'+safe(label)+' · '+items.length+'</h4>'+
+    '<p>These affect the intended experience. Each counts only in its listed category.</p><ul>'+
+    items.map(f=>'<li>'+safe(findingText(f))+'</li>').join('')+'</ul></section>';
+}
+function otherFindings(r) {
+  const items=(r.findings||[]).filter(f=>!f.critical);
+  if(!items.length)return '';
+  return '<details class="finding-list"><summary>Evidence for deductions · '+items.length+'</summary><ul>'+
+    items.map(f=>'<li>'+safe(findingText(f))+'</li>').join('')+'</ul></details>';
+}
+function findingsMarkdown(r) {
+  const lines=[];
+  for(const critical of [true,false]){
+    const group=(r.findings||[]).filter(f=>f.critical===critical);
+    if(group.length)lines.push((critical?'## Critical findings':'## Evidence for deductions')+'\n'+
+      group.map(f=>'- '+findingText(f)).join('\n'));
+  }
+  return lines;
+}
 export function renderAudit(report) {
   return '<div class="report">'+
     '<header class="result-header"><span class="eyebrow">'+safe('v'+(report.appVersion||'unknown')+' · '+report.kind.primary)+
     (report.kind.secondary?' + '+safe(report.kind.secondary):'')+
     '</span><div class="result-score'+(report.overallScore===null?' incomplete-score':'')+'"><span>'+number(report.overallScore)+
-    (report.overallScore===null?'':'<small>/10</small>')+'</span><div><b>Overall quality</b><p>'+(report.overallScore===null?'Withheld: required criteria, slop or Context Slop unavailable.':scoringLabel(report))+'</p></div></div>'+
-    proseBlock('Finding',report.summary)+'</header>'+listBlock('Incomplete audit',report.validationWarnings?.length?report.validationWarnings:null)+
+    (report.overallScore===null?'':'<small>/10</small>')+'</span><div><b>Overall quality</b><p>'+(report.overallScore===null?'Withheld pending review of the scores or supporting evidence.':scoringLabel(report))+'</p></div></div>'+
+    proseBlock('Finding',report.summary)+'</header>'+criticalFindings(report)+listBlock('Incomplete audit',report.validationWarnings?.length?report.validationWarnings:null)+
     '<div class="score-strip"><div><small>Slop severity</small><strong>'+(report.slop?Math.round(report.slop.score):'Unavailable')+
     (report.slop?'<span>/100 ↑ worse</span>':'')+'</strong></div><div><small>Context Slop</small><strong>'+(report.contextSlop?Math.round(report.contextSlop.score):'—')+
     (report.contextSlop?'<span>/100 ↑ worse</span>':'')+'</strong>'+(report.contextSlop?'':'<small>'+safe(contextLabel(report))+'</small>')+'</div><div><small>Core dimensions</small><strong>'+
@@ -122,7 +149,7 @@ export function renderAudit(report) {
     Object.entries(report.specialists).map(([id,section])=>
       '<details open><summary>Specialist: '+safe(id)+'</summary><div class="criteria-grid">'+
       Object.entries(section).map(([key,val])=>criterion(key,val)).join("")+'</div></details>').join("")+
-    proseBlock('Slop analysis',report.slop?.evidence)+
+    otherFindings(report)+proseBlock('Slop analysis',report.slop?.evidence)+
     proseBlock('Context Slop · persistent profile efficiency',contextEvidence(report))+
     listBlock('What it does well',report.strengths)+listBlock('Construction defects',report.weaknesses)+
     proseBlock('First message synergy',report.firstMessageSynergy)+
@@ -150,6 +177,7 @@ export function renderComparison(data) {
     '<section data-report-panel="overview" class="comparison-summary"><h3>Head-to-head verdict</h3><p>'+safe(c.verdict)+'</p>'+
     '<div class="compare-score-cards"><article><small>Card A</small><strong>'+score(A)+'/10</strong><span>Slop '+(A.slop?A.slop.score+'/100':'—')+'</span><span>Context Slop '+safe(contextLabel(A))+'</span></article>'+
     '<article><small>Card B</small><strong>'+score(B)+'/10</strong><span>Slop '+(B.slop?B.slop.score+'/100':'—')+'</span><span>Context Slop '+safe(contextLabel(B))+'</span></article></div>'+
+    criticalFindings(A,'Card A · Critical findings')+criticalFindings(B,'Card B · Critical findings')+
     '<details open><summary>Aligned grading criteria</summary><div class="compare-table-wrap"><table class="compare-table"><thead>'+row('Criterion','Card A','Card B')+'</thead><tbody>'+coreRows+specialistRows+'</tbody></table></div></details>'+
     '<div class="compare-cols">'+listBlock('Card A advantages',c.aAdvantages)+listBlock('Card B advantages',c.bAdvantages)+'</div>'+
     listBlock('Shared ground',c.sharedGround)+listBlock('Scope differences',c.scopeDifferences)+
@@ -165,7 +193,7 @@ export function reportToMarkdown(result,mode='single') {
     'App version: **'+(r.appVersion||'unknown')+'** | Overall: **'+(r.overallScore===null?'Withheld — incomplete criteria':number(r.overallScore)+'/10')+'** | Slop: **'+(r.slop?r.slop.score+'/100 (higher worse)':'Unavailable')+'** | Context Slop: **'+contextLabel(r)+'**',
     'Scoring: '+scoringLabel(r)+'.',
     ...(r.validationWarnings?.length?['## Incomplete audit\n'+bullets(r.validationWarnings)]:[]),
-    r.summary,'## Universal criteria',
+    r.summary,...findingsMarkdown(r),'## Universal criteria',
     ...Object.entries(r.core).map(([name,v])=>'### '+name+': '+v.score+'/10\n'+v.rationale),
     ...Object.entries(r.specialists).flatMap(([id,criteria])=>['## '+id,
       ...Object.entries(criteria).map(([name,v])=>'### '+name+': '+v.score+'/10\n'+v.rationale)]),

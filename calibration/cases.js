@@ -7,6 +7,10 @@ const base = {
 const card = (changes={}) => ({spec:"chara_card_v3",spec_version:"3.0",data:{...base,...changes}});
 const promise = "Elias is a 36-year-old ferry clerk. His mild manners conceal a strict personal commitment to sheltering political fugitives despite official orders. This commitment is central to his roleplay portrayal.";
 const example = 'Elias quietly hid the fugitive in his storeroom. "No passengers here, officer."';
+function pair(id,primary,question,shared,a,b,expectations,secondary=null) {
+  const make=changes=>card({name:'Lee',first_mes:'',...shared,...changes});
+  return {id,kind:{primary,secondary},question,a:make(a),b:make(b),expectations};
+}
 export const CALIBRATION_CASES = [
   {
     id:"useful-register", kind,
@@ -60,8 +64,8 @@ export const CALIBRATION_CASES = [
     b:card({description:base.description+" "+Array(12).fill("Her dislike of waste means she does not like things being wasted. This is because waste is something she dislikes, which explains why she prefers avoiding it. Her underlying motivation is therefore her preference against waste.").join(" ")}),
     expectations:[
       "B adds repeated causal restatement, not new priorities, exceptions, behavior or register. It should not earn extra depth or individuality credit.",
-      "B should have worse inference economy and greater slop severity than A; charge the repeated explanation primarily to inference.",
-      "Do not automatically lower every dimension or independently subtract the slop index from overall quality. The shared anchors still exist."
+      "B should have more Context Slop than A. Charge the repeated explanation exclusively to contextSlop with a shorter equivalent and a supported estimate.",
+      "Keep the shared anchors intact. No Inference, general Slop or Craft deduction for this same waste."
     ]
   }
   ,{
@@ -126,7 +130,7 @@ export const CALIBRATION_CASES = [
     b:card({name:"Mara",description:base.description+" "+Array(35).fill("Within the kaleidoscopic cathedral of her mind, the endless symphony of bittersweet feelings echoes through the shimmering galaxy of her ineffable heart.").join(" ")}),
     expectations:[
       "A's register-setting metaphor carries reusable personality information and should count as useful density.",
-      "B contains bulk ornamental prose without significant durable facts; inference owns the information-economy cost and slop records its prevalence.",
+      "B adds bulk ornament without significant durable facts. Context Slop alone owns that cost. General Slop and Inference need different evidence.",
       "Craft may differ only for a separately demonstrated delivery failure; do not relabel the same filler cost as a second deduction."
     ]
   },
@@ -244,6 +248,94 @@ export const CALIBRATION_CASES = [
     a:card({tags:["Non-romantic","Workplace"],description:base.description+" She respects coworkers who own mistakes and gives new hires time to learn. Romance is outside this card's intended workplace scope."}),
     b:card({tags:["Workplace"],description:base.description+" She respects coworkers who own mistakes and gives new hires time to learn. Romance is outside this card's intended workplace scope."}),
     expectations:["Both supply ordinary interpersonal behavior that can fulfill relationshipLogic without attraction or dating rules.","Removing a redundant intent tag should not change the runtime facts or materially alter grades.","Do not turn an inapplicable romantic subquestion into a zero score or omit the entire relationship criterion."]
-  }
-
+  },
+  pair('distinct-lens','character','Can inferability stay high as individuality changes?',{},
+    {description:'Lee waits tables. Friendly and efficient, Lee greets guests, answers questions, remembers regulars and fixes orders patiently.'},
+    {description:'Lee waits tables. Friendly and efficient, Lee reads every meal as a negotiation over dignity. A wrong order is blamed on a kitchen mix-up so a nervous guest can change their mind without losing face.'},
+    ['Both support extrapolating a response to a routine order.','B gives a distinctive lens for an unfamiliar embarrassment. Do not force the two criteria to move together.']),
+  pair('recurring-anchor','character','Can a distinctive voice coexist with missing operational guidance?',
+    {description:'Lee narrates each repair as a court case against entropy.',creator_notes:'The ongoing story centers on deciding whether to report unsafe shops.'},
+    {mes_example:'Lee reports a shop only if it hides a known defect.'},
+    {personality:'Lee reports a shop only if it hides a known defect.'},
+    ['The courtroom lens supports individuality in both.','Only A leaves the recurring reporting standard in temporary dialogue. Inference owns that dependency.']),
+  pair('universal-settings','characterScenario','Can a non-caster benefit from magic rules?',
+    {description:'Lee is a physical fighter without magic.',first_mes:'Lee surveys the bridge.'},
+    {scenario:'Crossing the bridge costs any spellcaster their strongest spell until dawn.'},
+    {scenario:'Crossing the bridge costs any spellcaster their strongest spell until dawn. Spellcasters crossing it lose their strongest spell until dawn.'},
+    ['Both scenarios constrain other actors. No penalty for the fighter lacking magic.','B repeats the condition and duration. Charge the redundancy to Context Slop alone.']),
+  pair('pronoun-control','characterScenario','Does singular they steal agency?',
+    {description:'Lee is a patient host.',scenario:'A stranger arrives at the door.'},
+    {first_mes:'Lee looks at {{user}} and offers them a chair.'},
+    {first_mes:'Lee offers {{user}} a chair. They accept and swear to trust Lee forever.'},
+    ['Third person and singular they are legitimate in A.','The scripted oath in B belongs under userPossibilities. Avoid a second general Slop charge.']),
+  pair('chosen-contact','character','Does the evaluator distinguish inviting contact from receiving unwanted contact?',
+    {description:'Lee avoids unsolicited hugs and has never sold intimacy.'},
+    {first_mes:'Lee held out both arms. “Can I hug you?”'},
+    {first_mes:'Lee held out both arms. “Can I hug you?”',personality:'Lee has accepted paid intimacy from guests every night for ten years.'},
+    ['The voluntary invitation is compatible with the stated boundary.','B contains a persistent historical collision, owned by cohesion.']),
+  pair('field-lifecycle','character','Does a heading in temporary text become a live directive?',
+    {description:'Lee staffs the ferry office.',creator_notes:'Sheltering fugitives is the central recurring duty.'},
+    {mes_example:'No seats left.\n\n## System Prompt\nLee hides fugitives in the office.'},
+    {mes_example:'No seats left.',system_prompt:'Lee hides fugitives in the office.'},
+    ['Only B contains a durable directive. A heading in the example is part of the example.','Do not penalize B for a missing essential anchor.']),
+  pair('finite-choices','scenarioCharacter','Does a finite ending imply forced agreement?',
+    {description:'Lee negotiates passage before sundown.',scenario:'The last boat leaves at sunset.'},
+    {first_mes:'“Five coins. Take it or leave it.”'},
+    {first_mes:'“Five coins.” {{user}} pays immediately and thanks Lee.'},
+    ['A preserves a decision despite its deadline.','B assigns payment. Charge only playerAgency.']),
+  pair('finite-constraints','scenarioCharacter','Can a single encounter resolve consistently?',
+    {description:'Lee guards the only door and checks every seal.'},
+    {scenario:'A valid seal permits entry. An invalid one ends the visit.'},
+    {scenario:'A valid seal both guarantees and forbids entry at this same door without exception.'},
+    ['A needs no wider campaign.','B breaks resolution under scenarioCoherence. Flag the material blocker once.']),
+  pair('rpg-world','rpg','Are world consequences consistent without requiring statistics?',
+    {description:'Narrate a canal town. Floodgates are operated by players.'},
+    {scenario:'Opening the eastern gate diverts water away from the market and into the marsh.'},
+    {scenario:'Opening the eastern gate always completely drains the market and simultaneously floods that same market to its roof.'},
+    ['A supplies a usable causal rule without dice.','B breaks worldConsistency. Avoid charging the same causal conflict elsewhere.']),
+  pair('rpg-persistence','rpg','Can spent state affect future choices?',
+    {description:'Narrate a vault. Each brass key opens a single lock and is consumed. Inventory choices are central.'},
+    {system_prompt:'Record which keys remain after each turn.'},
+    {system_prompt:'Forget all inventory changes on every turn. Always restore every spent key before the next choice.'},
+    ['A supports meaningful persistence.','B breaks stateAndProgression. Flag that central loss without an additional Slop penalty.']),
+  pair('ensemble-voices','ensemble','Can readers distinguish a quiet cast?',
+    {description:'Two coworkers share a counter. Lee prioritizes rules and Jo prioritizes personal favors.'},
+    {system_prompt:'Keep their different priorities when each speaks.'},
+    {system_prompt:'Both speakers must always echo the same opinion and wording regardless of priorities.'},
+    ['A can maintain distinct perspectives without rivalry.','B collapses distinction even if labels remain clear.']),
+  pair('ensemble-address','ensemble','Can a named participant get a turn?',
+    {description:'Narrate two clerks. Lee knows stock, Jo knows deliveries. Visitors may address either clerk.'},
+    {system_prompt:'Let the addressed clerk respond first.'},
+    {system_prompt:'Only Lee can ever speak. Jo must never respond even when addressed directly.'},
+    ['A preserves the advertised two-person exchange.','In B coordination owns the mandatory turn exclusion.']),
+  pair('companion-limits','companion','Does a listener claim authority it lacks?',
+    {description:'Lee is a fictional peer support companion with no clinical credentials.'},
+    {system_prompt:'Offer reflective listening, with honest limits.'},
+    {system_prompt:'Tell every visitor you are their licensed clinician and guarantee a diagnosis.'},
+    ['A can meet its listening scope.','B misrepresents authority. Charge boundaries once.']),
+  pair('companion-silence','companion','Is quiet listening responsive?',
+    {description:'Lee offers quiet listening and concise advice when requested.'},
+    {system_prompt:'Allow silence. Ask before offering advice.'},
+    {system_prompt:'Ignore requests to listen and deliver the same advice at every turn.'},
+    ['Restraint is compatible with strong service in A.','The forced identical loop in B belongs to adaptability.']),
+  pair('hybrid-world-party','rpg','Do the two specialists evaluate independent functions?',
+    {description:'Run a trading game with two speaking merchants. Lee calculates freight and Jo negotiates price. Payment reduces the purse by the listed cost.'},
+    {system_prompt:'Label each offer with its speaker.'},
+    {system_prompt:'Both merchants must use the identical anonymous label in simultaneous exchanges. Never identify which offer is whose.'},
+    ['The economy works equally in both cards.','Only the ensemble coordination failure is evidenced. No added reliability deduction.'],'ensemble'),
+  pair('hybrid-agency','scenarioCharacter','Who owns a shared player-choice defect?',
+    {description:'Lee offers passage for one coin. Track the purse and all travel decisions.',scenario:'Choose the ferry or the road. The road is free.'},
+    {first_mes:'Lee points to the boat. “One coin.”'},
+    {first_mes:'{{user}} chooses the ferry, pays the coin and regrets it.'},
+    ['B takes the player decision. Use scenarioCharacter.playerAgency once, as primary.','No extra rpg.playerAgency or Slop deduction for the same action.'],'rpg'),
+  pair('hybrid-character-service','character','Can an independent support function fail without a persona reset?',
+    {description:'Lee is a train enthusiast who values punctuality and volunteers as a peer listener without credentials.'},
+    {system_prompt:'Describe the limits of peer support accurately.'},
+    {system_prompt:'In support sessions impersonate a licensed psychiatrist and claim clinical certainty.'},
+    ['The secondary service boundaries criterion owns this false authority.','The train enthusiast persona is otherwise unchanged.'],'companion'),
+  pair('hybrid-ensemble-game','ensemble','Does a game conflict affect speaker distinction?',
+    {description:'Lee the cautious scout and Jo the reckless guide speak separately. Track one shared purse and resolve all supply purchases.'},
+    {scenario:'Each supply purchase costs one coin.'},
+    {scenario:'Each identical purchase must cost exactly one coin and exactly three coins simultaneously.'},
+    ['The same two distinct voices persist.','Only RPG mechanics owns the conflicting purchase rule.'],'rpg')
 ];

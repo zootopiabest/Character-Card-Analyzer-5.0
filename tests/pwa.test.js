@@ -56,8 +56,8 @@ test('precache is a complete matching release under the GitHub Pages subpath',()
   }
 });
 test('versioned cache installs a fresh release shell and bypasses old HTTP cache',async()=>{
-  const w=worker();assert.equal(w.state.VERSION,'5.7.5');
-  assert.notEqual(w.state.CACHE,w.state.PREFIX+'5.7.5:favorites-flex-2');
+  const w=worker();assert.equal(w.state.VERSION,'5.8');
+  assert.notEqual(w.state.CACHE,w.state.PREFIX+'5.7.5:custom-models-1');
   await w.dispatch('install');
   assert.equal(w.cachedRequests.length,w.state.SHELL.length);
   assert.ok(w.cachedRequests.every(r=>r instanceof Request&&r.cache==='reload'));
@@ -138,4 +138,14 @@ test('updates never reload automatically or during an audit, but explicit idle u
 });
 test('service worker registration failure leaves online auditing enabled with a useful notice',async()=>{
   await withUi(async({elements:e})=>{assert.equal(e.analyzeButton.disabled,false);assert.match(e.pwaMessage.textContent,/online analyzer still works/);},{failRegistration:true});
+});
+
+test('all transitively imported runtime modules resolve inside the active offline shell',()=>{
+  const {state}=worker();
+  for(const url of state.SHELL.filter(url=>url.includes('.js?'))){
+    const path=new URL(url).pathname.slice(new URL(scope).pathname.length);
+    for(const [,specifier] of read(path).matchAll(/\bfrom\s*["'](\.[^"']+\.js[^"']*)["']/g)){
+      assert.ok(state.SHELL.includes(new URL(specifier,url).href),path+' imports '+specifier);
+    }
+  }
 });

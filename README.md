@@ -1,4 +1,22 @@
-# Card Analyzer 5.7.5 (alpha)
+# Card Analyzer 5.8 (alpha)
+
+## 5.8 release (2026-12-29)
+
+The main audit now asks for attributable findings before scores. Each finding includes a short source excerpt, its impact and one scoring owner. Critical findings flag material failures in the promised experience in single audits, comparisons and exports. They carry no additional penalty or score cap. Existing history keeps its original grades.
+
+- Overall quality remains **80% rubric quality + 10% Slop cleanliness + 10% Context Slop efficiency**. Within rubric quality the core/primary split remains 45/55, or 40/45/15 with a secondary specialist. General Slop covers independent execution faults remaining after criterion deductions. Persistent wording waste belongs exclusively to Context Slop.
+- The shorter rubric separates extrapolation, recognizable perspective and context-sensitive choice. Examples of previous false positives now live in calibration cases.
+- Classifiers, audits and isolated diagnostics receive ordered JSON fields. An internal heading stays in its field. Wyvern Markdown creator notes can appear inside Character Metadata. Input identifiers now use the field-preserving representation, so they can differ from older identifiers for the same card.
+- The main grade considers every opening. Separate diagnostics alone produce all-opening coverage when enabled on a multi-start card. The same runtime, example and lorebook guidance applies. Single-opening and zero-opening cards add no calls.
+- Extras start off for new users. Existing selections persist. Input costs use the assembled request texts including instructions, schema, notes, selected extras and repeated contexts. Automatic slots are estimated as a standalone character or no secondary until resolved. Token counts use a character heuristic, exclude image bytes and provider overhead, and cannot guarantee billed cost.
+- The calibration generator includes 42 matched pairs across six specialist types and four hybrid pairs. The tests exercise structure and arithmetic using local data. Model behavior still needs live evaluation.
+
+### Reviewing a 5.8 response
+
+Each finding uses an active criterion key (qualify ambiguous ones with its module ID), `slop` or `contextSlop`. Include the original passage, functional harm and a boolean critical flag. Context Slop also requires a shorter equivalent or an empty string for deletion. Use an empty findings array when there are no deductions. Scores below six and nonzero indices need attributable support. A clean efficiency assessment has a 0–0% removable range.
+
+The client checks excerpts against the corresponding card, rejects unsupported ownership and certain repeated deductions, and checks score and range consistency. It cannot establish whether an interpretation is correct or detect every paraphrased duplicate. Unsupported reports pause for local review. Keeping a partial report preserves valid material and withholds the overall grade if scoring evidence is invalid. JSON repair is manual and cannot supply missing judgments. Saved reports may include excerpts as part of the evidence.
+
 
 ## Custom model discovery
 
@@ -214,6 +232,8 @@ For GitHub Pages, enable Pages with **GitHub Actions** as its source under Setti
 ## Source structure
 
 - src/rubrics/core.js: universal quality/grade discipline.
+- src/findings.js checks attribution, ownership and evidence consistency.
+- src/requests.js assembles shared text for requests and cost estimation.
 - src/rubrics/specialists.js: one source of truth for specialist scoring modules.
 - src/rubrics/components.js: first greeting synergy, alternative-start coverage, visual and comparison policies.
 - src/rubrics/assemble.js: builds only the relevant prompt and expected output schema.

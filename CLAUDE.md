@@ -1,5 +1,11 @@
 # Project continuity contract · Character Card Analyzer 5
 
+## 5.8 release (2026-12-29)
+
+The owner approved version 5.8 and retained 80/10/10. Keep evidence before scores, one owner per deduction and a summary after grading. General Slop applies only to independent residual faults. An already charged defect can be discussed elsewhere without another penalty. Critical findings are boolean flags on attributable findings. They have no numeric effect. Historical reports render directly and keep their recorded scores.
+
+Preserve structured JSON fields through classification, single, comparison, diagnostics and input identification. Preserve Wyvern nested metadata, optional selections and active greeting scenarios. Split diagnostic requests own coverage only. Every main grade still sees all openings. Build estimates from the same request helpers. New users start with no extras selected. Never fabricate evidence during repair or retry billable calls automatically.
+
 ## OpenRouter Flex (same-version 5.7.5 update)
 - Explicit opt-in, per-provider saved toggle. Send `service_tier: "flex"` only to OpenRouter; otherwise omit it. Every model request uses the captured run config. Allow a 15-minute Flex client timeout, preserve cancellation and no automatic retries. Record requested/returned tier separately and do not estimate Flex prices from ordinary model catalog rates.
 

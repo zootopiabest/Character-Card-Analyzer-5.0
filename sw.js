@@ -1,15 +1,15 @@
 // Change public VERSION only when explicitly requested; keep SHELL in sync.
-const VERSION = '5.7.5';
+const VERSION = '5.8';
 // Cache Storage is shared by all project sites on this origin. Never delete
 // caches belonging to the original analyzer or any other GitHub Pages project.
 const PREFIX = 'card-analyzer-5:' + self.registration.scope + ':';
 // A private cache revision changes without a public version bump. Each same-version
 // fix replaces the populated shell so the updated rubric reaches installed PWAs.
-const CACHE = PREFIX + VERSION + ':custom-models-1';
+const CACHE = PREFIX + VERSION + ':audit-1';
 const SHELL = [
   './index.html', './manifest.webmanifest', './styles.css?v=' + VERSION,
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
-  ...['app', 'pwa', 'classifier', 'evaluator', 'greeting-context', 'card-context', 'charx', 'immersion-modules', 'immersion-panel',
+  ...['app', 'requests', 'findings', 'pwa', 'classifier', 'evaluator', 'greeting-context', 'card-context', 'charx', 'immersion-modules', 'immersion-panel',
     'importer', 'model-browser', 'openrouter-models', 'providers', 'report', 'version',
     'report-history', 'cost-estimate', 'static-lint', 'field-editor', 'card-diff', 'model-output', 'output-review', 'quoted-json', 'font-size',
     'vendor/jsonrepair/regular/jsonrepair', 'vendor/jsonrepair/utils/JSONRepairError', 'vendor/jsonrepair/utils/stringUtils',

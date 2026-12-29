@@ -1,3 +1,4 @@
+import {indexFindings,supportLowScores} from './fixtures/findings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,8 +11,9 @@ const fill=v=>typeof v==='string'?(v.startsWith('NUMBER')?8:'Supported finding.'
   Array.isArray(v)?[]:Object.fromEntries(Object.entries(v).map(([k,value])=>[k,fill(value)]));
 const report=(slop=0,context=0)=>{
   const r=fill(reportTemplate(kind));
+  r.findings=indexFindings(slop,context);
   r.slop={score:slop,evidence:'Execution assessment.'};
-  r.contextSlop={score:context,removablePercent:{min:0,max:10},evidence:'Description: "She is angry. She feels anger." → "She is angry." Same trait, less repetition.'};
+  r.contextSlop={score:context,removablePercent:{min:0,max:context?10:0},evidence:'Description: "She is angry. She feels anger." → "She is angry." Same trait, less repetition.'};
   return r;
 };
 
@@ -22,9 +24,9 @@ test('rubric quality is 80% and each independent slop index is exactly 10%',()=>
   assert.equal(validateAudit(report(100,100),kind).overallScore,6.4);
   const zero=report(100,100);
   for(const c of [...Object.values(zero.core),...Object.values(zero.specialists.character)])c.score=0;
-  assert.equal(validateAudit(zero,kind).overallScore,0);
+  assert.equal(validateAudit(supportLowScores(zero),kind).overallScore,0);
   for(const c of [...Object.values(zero.core),...Object.values(zero.specialists.character)])c.score=10;
-  zero.slop.score=zero.contextSlop.score=0;
+  zero.findings=[];zero.slop.score=zero.contextSlop.score=zero.contextSlop.removablePercent.max=0;
   assert.equal(validateAudit(zero,kind).overallScore,10);
 });
 
@@ -58,9 +60,9 @@ test('single and comparison prompts isolate bloat and preserve valuable detail',
   for(const prompt of [singlePrompt(card,kind),comparePrompt(card,kind,card,kind)]){
     assert.match(prompt,/CONTEXT SLOP/);
     assert.match(prompt,/Exclude greetings, temporary examples, and creator\/auditor metadata/);
-    assert.match(prompt,/no context overflow or observed model failure is required/);
-    assert.match(prompt,/Preserve useful reinforcement, concrete facts, voice cues, and world rules/);
-    assert.match(prompt,/no extra bloat deductions under inference, craft or general slop/);
+    assert.match(prompt,/without overflow or observed failure/);
+    assert.match(prompt,/subtext, useful reinforcement and world rules/);
+    assert.match(prompt,/Sole owner of avoidable persistent wording/);
     assert.match(prompt,/"contextSlop"/);
     assert.match(prompt,/"removablePercent"/);
   }

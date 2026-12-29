@@ -1,0 +1,72 @@
+import {parseCard} from './card-context.js?v=5.8';
+
+// These checks establish attribution and internal consistency, not whether the
+// model's interpretation is persuasive. Never repair a judgment or reweight it.
+const normalized = value => typeof value==='string' ? value.normalize('NFC').replace(/\s+/gu,' ').trim() : '';
+const noDefect = value => /^(?:none(?: found| evidenced)?|no (?:actual |genuine |evidenced |observable |significant |meaningful |execution |context )*(?:slop|flaws?|issues?|defects?|dysfunction|harm|bloat|filler|problems?|waste|redundancy)(?: (?:was |were |is |are )?(?:found|identified|evidenced|observed|detected|present))?)[.!\s]*$/i.test(normalized(value));
+
+function passages(card) {
+  return parseCard(card).sections.flatMap(s=>{
+    const label=s.name || 'Unstructured Card Text';
+    const persistent=!s.greetingId && !/^(?:Name$|Example Dialogue|Intended Frontend|Creator Notes|Intent Tags|.*Metadata|Alternate Greeting Notes)/i.test(label);
+    // Formatted lorebook sections keep disabled text visible for diagnostics,
+    // but disabled entries cannot supply examples of persistent waste.
+    const chunks=/^Lorebook$/i.test(label) ? s.body.split(/(?=^### Entry \d+: )/m) : [s.body];
+    return chunks.map(text=>({label,text:normalized(text),persistent:persistent && !/^### Entry \d+: disabled\b/.test(text)}));
+  });
+}
+
+export function validateFindings(raw,{card,core,specialists,slop,contextSlop}) {
+  const errors=[],findings=[];
+  if(!Array.isArray(raw))return {findings,errors:['Missing findings array. Use [] only when there are no deductions.']};
+  const criteria=new Map();
+  for(const [module,group] of Object.entries({core,...specialists})){
+    for(const [key,value] of Object.entries(group))criteria.set(module+'.'+key,value);
+  }
+  function resolveOwner(key) {
+    if(key==='slop'||key==='contextSlop'||criteria.has(key))return key;
+    const matches=[...criteria.keys()].filter(k=>k.split('.')[1]===key);
+    return matches.length===1 ? matches[0] : null;
+  }
+  const sources=card!=null && raw.length ? passages(card) : null;
+  for(const [index,item] of raw.entries()) {
+    const error=message=>errors.push('Finding '+(index+1)+': '+message);
+    const owner=resolveOwner(item?.owner),quote=normalized(item?.quote),impact=normalized(item?.impact);
+    if(!owner){error('Unknown or ambiguous scoring owner. Use one selected criterion, slop or contextSlop.');continue;}
+    if(!quote||!impact||noDefect(impact)||typeof item.critical!=='boolean'){
+      error('Expected an excerpt, specific harm and a boolean critical flag.');continue;
+    }
+    const context=owner==='contextSlop';
+    const source=sources?.find(p=>(!context||p.persistent)&&p.text.includes(quote));
+    if(sources&&!source){
+      error('Excerpt not found in '+(context?'persistent ':'')+'card text. Quote an exact passage.');continue;
+    }
+    if(context && (typeof item.shorter!=='string'||normalized(item.shorter).length>=quote.length)){
+      error('Context Slop requires a shorter edit or an empty string for deletion.');continue;
+    }
+    // A passage can support two independently explained criterion failures.
+    // Slop indices need their own evidence, never a recycled deduction.
+    const repeated=findings.some(f=>{
+      if(f.quote!==quote)return false;
+      const usesIndex=[owner,f.owner].some(k=>k==='slop'||k==='contextSlop');
+      return f.impact===impact || (usesIndex && f.owner!==owner);
+    });
+    if(repeated){error('Duplicate deduction. Use a single scoring owner or independently support a different failure.');continue;}
+    findings.push({owner,quote,impact,critical:item.critical,
+      ...(source ? {field:source.label} : {}),...(context ? {shorter:item.shorter} : {})});
+  }
+  for(const [id,c] of criteria){
+    if(c.score<6&&!findings.some(f=>f.owner===id))errors.push(id+' below 6 requires a located finding.');
+  }
+  for(const [id,value] of Object.entries({slop,contextSlop})){
+    if(!value)continue;
+    const n=findings.filter(f=>f.owner===id).length;
+    if(value.score>0&&(!n||noDefect(value.evidence)))errors.push(id+' above zero needs its own supported finding and severity explanation.');
+    if(value.score===0&&n)errors.push(id+' is zero but has deductions.');
+    if(id==='contextSlop'){
+      if(n>2)errors.push('Use one or two Context Slop edits.');
+      if((value.score===0)!==(value.removablePercent.max===0))errors.push('Context Slop score and removable percentage disagree about whether any waste exists.');
+    }
+  }
+  return {findings,errors};
+}
