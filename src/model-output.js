@@ -52,7 +52,7 @@ function recordRecovery(config,label,method) {
 
 // No paid fallback is invoked here. onOutputIssue presents local review and an
 // explicitly invoked repair function; the rest of this run waits for that choice.
-export async function completeJson(config,system,prompt,{validate=value=>value,issues=()=>[],template={},image=null,allowSkip=false}={}) {
+export async function completeJson(config,system,prompt,{validate=value=>value,issues=()=>[],template={},image=null,allowSkip=false,canRepair=()=>true}={}) {
   const label=config.requestLabel||'model response';
   const check=text=>{
     const decoded=decodeJson(text), value=validate(decoded.value);
@@ -80,6 +80,8 @@ export async function completeJson(config,system,prompt,{validate=value=>value,i
   const decision=await config.onOutputIssue({
     label,rawResponse:raw,message:problem.message,
     warnings:checked?.warnings||[],partial:checked||null,allowSkip,check,
+    // Structure can be repaired without the card. Missing or mismatched evidence cannot.
+    canRepair:!checked||checked.warnings.some(canRepair),
     // Exactly one provider call per explicit invocation. Failed repairs are
     // returned to the review panel; they never recursively start another call.
     repair:async text=>{

@@ -6,6 +6,13 @@ The owner approved version 5.8 and retained 80/10/10. Keep evidence before score
 
 Preserve structured JSON fields through classification, single, comparison, diagnostics and input identification. Preserve Wyvern nested metadata, optional selections and active greeting scenarios. Split diagnostic requests own coverage only. Every main grade still sees all openings. Build estimates from the same request helpers. New users start with no extras selected. Never fabricate evidence during repair or retry billable calls automatically.
 
+## Evidence matching fixes (same-version 5.8, 2026-12-31)
+- Excerpt checks compare wording, not typography. Curly/straight quotes, ellipses, dashes, asterisk emphasis and whitespace are folded for comparison only; the report keeps the quotation as supplied. Changed wording still fails.
+- Extensions and metadata are stored as serialized JSON. Match quotations against their decoded strings as well, so depth prompts and Wyvern per-greeting scenarios can be cited. Disabled lore still cannot support Context Slop.
+- Evidence failures carry the `Evidence check:` prefix. When nothing else is wrong, hide paid repair: that request deliberately never includes the card and may not change judgments. Malformed or structurally incomplete output can still be sent.
+- Ownership instructions name `module.criterion`, because RPG and scenario-driven hybrids share `playerAgency`. A bare shared key stays ambiguous.
+- Private PWA cache revision `5.8:audit-2`; public version unchanged.
+
 ## OpenRouter Flex (same-version 5.7.5 update)
 - Explicit opt-in, per-provider saved toggle. Send `service_tier: "flex"` only to OpenRouter; otherwise omit it. Every model request uses the captured run config. Allow a 15-minute Flex client timeout, preserve cancellation and no automatic retries. Record requested/returned tier separately and do not estimate Flex prices from ordinary model catalog rates.
 

@@ -185,6 +185,7 @@
   <h3>Response needs review</h3>
   <p id="outputRecoveryMessage"></p>
   <p class="micro">Review and validation happen locally. Repair can fix JSON structure only. For missing evidence, review the original response or keep a partial report. Sending for repair makes one additional model request using this run’s provider, model and output limit. The repair is shown for review before applying. The original response stays available to download.</p>
+  <p id="outputRepairUnavailable" class="micro" hidden>Repair is not offered here because that request never includes your card, so it cannot look up a quote or change a judgment. Choose Review to correct the quote yourself, or keep the partial report.</p>
   <div class="recovery-actions">
     <button id="reviewModelOutput" class="quiet-button" type="button" aria-expanded="false" aria-controls="outputReviewEditor">Review</button>
     <button id="repairModelOutput" class="quiet-button" type="button">Send off for repair?</button>

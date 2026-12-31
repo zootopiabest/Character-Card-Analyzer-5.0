@@ -26,9 +26,11 @@ export function intendedFrontend(input) {
 }
 const scopeNote=kind=>'CLASSIFIED SCOPE: '+(kind.scope||'unspecified')+'. Use this as context, verify against the supplied card, and explain any correction; never demand open-ended depth from a finite scene.';
 const ownership=kind=>{
-  const keys=modulesFor(kind).flatMap(id=>Object.keys(SPECIALISTS[id].criteria));
-  const player=keys.find(id=>['playerAgency','userPossibilities'].includes(id)) || 'craft';
-  const forced=keys.find(id=>['behavioralRange','adaptability','roleExecution','individualPortrayal','distinction'].includes(id)) || 'inference';
+  // Name owners as module.criterion: hybrids can share a bare key such as playerAgency.
+  const keys=modulesFor(kind).flatMap(id=>Object.keys(SPECIALISTS[id].criteria).map(key=>id+'.'+key));
+  const first=names=>keys.find(key=>names.includes(key.split('.')[1]));
+  const player=first(['playerAgency','userPossibilities']) || 'core.craft';
+  const forced=first(['behavioralRange','adaptability','roleExecution','individualPortrayal','distinction']) || 'core.inference';
   return 'Player takeover → '+player+'. Forced character outcomes → '+forced+'.';
 };
 const manifest=input=>'GREETING MANIFEST (stable IDs and original extension slots): '+JSON.stringify(greetingsOf(input).map(({text,...g})=>g));

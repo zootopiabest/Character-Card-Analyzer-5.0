@@ -23,6 +23,8 @@ export function mountOutputReview({getElement,status,onShow=()=>{}}) {
     $('outputRecoveryFeedback').textContent=issue.warnings.join('\n');
     $('keepPartialOutput').hidden=!active.partial;
     $('skipModelOutput').hidden=!issue.allowSkip;
+    $('repairModelOutput').hidden=issue.canRepair===false;
+    $('outputRepairUnavailable').hidden=issue.canRepair!==false;
     controls(active);onShow(issue);
     status('Response needs review. No repair request has been sent.',true);
   }
@@ -66,7 +68,7 @@ export function mountOutputReview({getElement,status,onShow=()=>{}}) {
     $('outputRecoveryFeedback').textContent='Edits have not been validated. Choose “Validate & continue” to check them locally.';
   });
   $('repairModelOutput').addEventListener('click',async()=>{
-    const item=active;if(!item||item.sending)return;
+    const item=active;if(!item||item.sending||item.issue.canRepair===false)return;
     item.sending=true;controls(item);
     status('Sending one JSON repair request…');
     $('outputRecoveryFeedback').textContent='Sending one repair request using this run’s provider and model…';

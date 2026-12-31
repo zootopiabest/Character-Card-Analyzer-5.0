@@ -1,6 +1,6 @@
 import {parseCard,greetingsOf,promptCard} from "./card-context.js?v=5.8";
 import {classificationRequest,greetingRequest,mainRequest} from "./requests.js?v=5.8";
-import {validateFindings} from "./findings.js?v=5.8";
+import {validateFindings,needsEvidence} from "./findings.js?v=5.8";
 import { normalizeModules, validateModules } from "./immersion-modules.js?v=5.8";
 import { prepareRun, runRecord } from "./providers.js?v=5.8";
 import { normalizeClassification } from "./classifier.js?v=5.8";
@@ -166,7 +166,7 @@ export async function runSingle(config,text,kind,image=null,modules=[],{separate
   // Main grading (including slop) always sees all openings; diagnostic isolation only changes the diagnostic calls.
   const {system,prompt,template,options}=mainRequest([original],[kind],{modules:[selected],split:[split],hasImage:Boolean(image),analyzerNotes});
   const audit=await completeJson({...config,requestLabel:'main audit'},system,prompt,{
-    image,template,issues:auditIssues,
+    image,template,issues:auditIssues,canRepair:warning=>!needsEvidence(warning),
     validate:parsed=>validateAudit(parsed,kind,Boolean(image),{...options[0],card:original})});
   if(split)await addDiagnostics(config,[{audit,isolated,selected,analyzerNotes}]);
   audit.run=runRecord(config,{appVersion:APP_VERSION,mode:'single',separateGreetings,isolatedGreetings:split,
@@ -179,7 +179,7 @@ export async function runComparison(config,textA,kindA,textB,kindB,mode='indepen
   const isolated=originals.map(c=>separateGreetings?isolateGreetings(c):null),split=isolated.map(c=>Boolean(c&&c.greetings.length>1));
   const {system,prompt,template,options}=mainRequest(originals,kinds,{modules:selected,split,comparisonType:mode,analyzerNotes});
   const validated=await completeJson({...config,requestLabel:'main comparison'},system,prompt,{
-    template,
+    template,canRepair:warning=>!needsEvidence(warning),
     issues:value=>[...auditIssues(value.cardA).map(w=>'Card A: '+w),...auditIssues(value.cardB).map(w=>'Card B: '+w),...value.comparisonWarnings],
     validate:result=>{
       if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('Missing comparison report.');
