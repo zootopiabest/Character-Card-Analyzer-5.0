@@ -5,7 +5,7 @@ export function restoreSelections(raw) {
   let saved;
   try { saved = JSON.parse(raw || "{}"); } catch {}
   return Object.fromEntries(["single", "compareA", "compareB"].map(key => [key,
-    Array.isArray(saved?.[key]) ? normalizeModules(saved[key]) : []
+    Array.isArray(saved?.[key]) ? normalizeModules(saved[key]) : key === "single" ? ["datingProfile", "shoppingList"] : []
   ]));
 }
 

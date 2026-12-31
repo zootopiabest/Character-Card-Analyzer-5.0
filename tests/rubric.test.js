@@ -302,3 +302,12 @@ test('frontend rules accept claimed infoboards and context-injected lore rather 
   assert.match(prompt,/Require evidence of operational failure/);
   assert.match(SPECIALISTS.character.criteria.behavioralRange,/without demanding rebellion/);
 });
+// Calibration cases never reach a model. Protections must be in the prompt itself,
+// with no optional module selected.
+test('default prompts carry the false-positive protections in single and comparison audits',()=>{
+  const card=v3({name:'Lee',description:'A mechanic.',first_mes:'Hi.'}),kind={primary:'character',secondary:null};
+  for(const prompt of [singlePrompt(card,kind),comparePrompt(card,kind,card,kind)])
+    for(const re of [/Third-person references to {{user}}, including they\/them, are valid/,/trope label/,/when-X-always-Y/,
+      /Asexuality can coexist with chosen sex/,/avoiding unwanted touch with initiating contact/,/past refusal with a present offer/,
+      /alternate AU/,/omit a hook, question or incident/,/reuse profile material/])assert.match(prompt,re);
+});

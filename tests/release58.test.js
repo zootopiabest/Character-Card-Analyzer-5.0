@@ -62,8 +62,9 @@ test('Wyvern metadata makes real notes available to the selected reflection, inc
   assert.equal(cardFeatures('## First Message\n**Creator Notes:** a joke').hasCreatorNotes,false);
 });
 
-test('evidence precedes scoring and summaries in both modes, creative extras stay opt-in',()=>{
-  assert.deepEqual(restoreSelections(null),{single:[],compareA:[],compareB:[]});
+test('evidence precedes scoring and summaries in both modes; new users keep the two documented default extras',()=>{
+  assert.deepEqual(restoreSelections(null),{single:['datingProfile','shoppingList'],compareA:[],compareB:[]});
+  assert.deepEqual(restoreSelections('{"single":[]}').single,[],'a saved empty choice stays empty');
   assert.deepEqual(restoreSelections('{"single":["shoppingList"]}').single,['shoppingList']);
   const one=mainRequest([card],[kind],{modules:[['datingProfile']]}).template;
   const both=mainRequest([card,card],[kind,kind]).template;

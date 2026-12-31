@@ -251,7 +251,7 @@ test('invalid per-greeting numbers are rejected; no greeting is a valid empty re
   assert.match(renderAudit(r),/No greeting text supplied/);assert.match(reportToMarkdown(r),/No greeting text supplied/);
 });
 test('saved selections retain deliberate empty lists, ignore unknown IDs, and recover corrupt storage',()=>{
-  const defaults={single:[],compareA:[],compareB:[]};
+  const defaults={single:['datingProfile','shoppingList'],compareA:[],compareB:[]};
   for(const raw of [null,'bad json','null','42','{}']) assert.deepEqual(restoreSelections(raw),defaults);
   assert.deepEqual(restoreSelections('{"single":[],"compareA":["demise","unknown","demise"],"compareB":["topSongs"]}'),{single:[],compareA:['demise'],compareB:['topSongs']});
 });
