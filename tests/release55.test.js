@@ -13,9 +13,9 @@ function report(slop){return {findings:indexFindings(slop,20),summary:'Supported
   contextSlop:{score:20,removablePercent:{min:10,max:20},evidence:'Profile repeats established motives; compress the repeated explanation while preserving the motive.'},
   slop:{score:slop,evidence:'Evidence-based execution analysis.'},strengths:[],weaknesses:[],firstMessageSynergy:'Adequate start.'};}
 test('5.5 slop counts 10%, never imposes a veto and missing slop withholds overall',()=>{
-  assert.equal(validateAudit(report(0),kind).overallScore,8.2);
-  assert.equal(validateAudit(report(100),kind).overallScore,7.2);
-  assert.equal(validateAudit(report(50),kind).overallScore,7.7);
+  assert.equal(validateAudit(report(0),kind).overallScore,7.8);
+  assert.equal(validateAudit(report(100),kind).overallScore,7);
+  assert.equal(validateAudit(report(50),kind).overallScore,7.4);
   const missing=report(20);delete missing.slop;
   assert.equal(validateAudit(missing,kind).overallScore,null);
   assert.equal(validateAudit(missing,kind).incomplete,true);

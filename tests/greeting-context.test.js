@@ -113,7 +113,7 @@ test("main audit reviews all openings while diagnostics isolate each separate gr
   checkIsolatedPrompts(prompts,1);
   assert.equal(result.profileGreetingCoverage.includes("THIRD_START"),true);
   assert.equal(result.greetingBreakdown.length,3);
-  assert.equal(result.overallScore,8.4);
+  assert.equal(result.overallScore,8);
   assert.deepEqual(result.optionalModules,["greetingBreakdown"]);
 });
 test("head-to-head considers all starts for slop without mixing diagnostic profiles",async()=>{
@@ -145,7 +145,7 @@ for (const separateGreetings of [undefined,false]) {
       assert.equal(result.profileGreetingCoverage,report.profileGreetingCoverage);
       if(modules.length) assert.equal(result.greetingBreakdown.length,3);
       else assert.equal(result.greetingBreakdown,undefined);
-      assert.equal(result.overallScore,8.4);
+      assert.equal(result.overallScore,8);
     });
     test(`combined comparison makes one request (separate=${separateGreetings}, extras=${modules})`,async()=>{
       const report={...fakeAudit(false),profileGreetingCoverage:"All starts checked.",

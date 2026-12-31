@@ -81,6 +81,7 @@ export function validateFindings(raw,{card,core,specialists,slop,contextSlop}) {
       ...(source ? {field:source.label} : {}),...(context ? {shorter:item.shorter} : {})});
   }
   for(const [id,c] of criteria){
+    if(c.score>=6&&findings.some(f=>f.owner===id&&f.critical))errors.push(EVIDENCE+id+' has a critical finding but scores 6 or higher.');
     if(c.score<6&&!findings.some(f=>f.owner===id))errors.push(EVIDENCE+id+' below 6 requires a located finding.');
   }
   for(const [id,value] of Object.entries({slop,contextSlop})){

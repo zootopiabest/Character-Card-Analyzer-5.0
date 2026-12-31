@@ -71,11 +71,14 @@ export function validateAudit(report, kind, hasImage = false, {features = {}, fo
     const primary=averageModule(specialists[kind.primary]),coreScore=averageModule(core);
     const secondary=kind.secondary&&kind.secondary!==kind.primary?averageModule(specialists[kind.secondary]):null;
     const rubricScore=secondary===null?coreScore*0.45+primary*0.55:coreScore*0.4+primary*0.45+secondary*0.15;
-    overallScore=Number((rubricScore*0.8+(100-slop.score)/10*0.1+(100-contextSlop.score)/10*0.1).toFixed(1));
+    // 80/10/10 shares of the rubric score. Clean writing keeps the last 20%; it
+    // cannot lift a weak card. The epsilon keeps exact ties from rounding down.
+    const kept=0.8+0.1*(1-slop.score/100)+0.1*(1-contextSlop.score/100);
+    overallScore=Math.round((rubricScore*kept+1e-9)*10)/10;
   }
   const extras=validateModules(report,modules,{greetings,hasCreatorNotes:features.hasCreatorNotes});
   const result={
-    ...extras,kind,findings,overallScore,appVersion:APP_VERSION,scoringVersion:'context-slop-1',core,specialists,slop,contextSlop,visual,
+    ...extras,kind,findings,overallScore,appVersion:APP_VERSION,scoringVersion:'rubric-share-1',core,specialists,slop,contextSlop,visual,
     summary:recover(()=>assertString(report.summary,'summary'),'Summary unavailable'),
     strengths:recover(()=>strings(report.strengths,'strengths',forComparison),'Strengths unavailable'),
     weaknesses:recover(()=>strings(report.weaknesses,'weaknesses',forComparison),'Weaknesses unavailable'),

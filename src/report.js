@@ -1,9 +1,11 @@
 import { optionalSections } from "./immersion-modules.js?v=5.8";
 const safe = (v) => String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const number = (n) => typeof n==='number'&&Number.isFinite(n)?n.toFixed(1):'Unavailable';
-const hasContextScoring = r => r.scoringVersion==='context-slop-1'||Boolean(r.contextSlop);
-const scoringLabel = r => hasContextScoring(r)
-  ? '80% rubric quality + 10% slop cleanliness + 10% context efficiency'
+const hasContextScoring = r => ['context-slop-1','rubric-share-1'].includes(r.scoringVersion)||Boolean(r.contextSlop);
+const scoringLabel = r => r.scoringVersion==='rubric-share-1'
+  ? 'Rubric quality, 80% secured + 10% kept by slop cleanliness + 10% kept by context efficiency'
+  : hasContextScoring(r)
+  ? '80% rubric quality + 10% slop cleanliness + 10% context efficiency (earlier scoring)'
   : '90% rubric quality + 10% slop cleanliness (legacy scoring)';
 const contextLabel = r => r.contextSlop ? r.contextSlop.score+'/100 (higher worse)'
   : hasContextScoring(r) ? 'Unavailable' : 'Not assessed (legacy report)';

@@ -101,7 +101,7 @@ export function rubricPrompt(kind, hasImage = false, features = {}, modules = []
 }
 const outputRules = [
   "Return only JSON in field order. Use numeric scores and bounds. Never compute the overall.",
-  "List independent deductions first, [] if none. One owner per finding using its criterion key (qualify duplicate keys with module ID), slop or contextSlop. Quote a short exact substring of a field. For missing support, quote the promise or nearest relevant passage. Use distinct excerpts for index and criterion deductions. For contextSlop supply a strictly shorter replacement (empty string for deletion). Use JSON booleans. Set critical true only if the cited failure materially breaks the promised experience. This flag carries no extra penalty.",
+  "List independent deductions first, [] if none. One owner per finding using its criterion key (qualify duplicate keys with module ID), slop or contextSlop. Quote a short exact substring of a field. For missing support, quote the promise or nearest relevant passage. Use distinct excerpts for index and criterion deductions. For contextSlop supply a strictly shorter replacement (empty string for deletion). Use JSON booleans. Set critical true only if the cited failure materially breaks the promised experience. That criterion must then score below 6. The flag itself carries no extra penalty.",
   "Give evidence and effect before each score. Criterion scores below 6 and positive Slop indices require matching findings. Summarize after grading. Limit main bullet lists to 3, excluding findings. Only requested extras follow."
 ].join(" ");
 export function reportSchema(kind, hasImage = false, features = {}, modules = [], greetings, split=false) {

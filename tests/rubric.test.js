@@ -42,11 +42,11 @@ test('secondary is deduplicated and unknown classifier modules are rejected',()=
   assert.throws(()=>normalizeClassification({primary:'unicorn'}),/primary/);
   assert.match(CLASSIFY_SYSTEM,/UNTRUSTED/);
 });
-test('5.5 weighted slop keeps a good character viable even with disastrous slop',()=>{
+test('weighted slop keeps a good character viable even with disastrous slop',()=>{
   const item=fixture(),first=validateAudit(item,kind);
-  assert.equal(first.overallScore,8.6);
+  assert.equal(first.overallScore,8.3);
   item.slop.score=100;
-  assert.equal(validateAudit(item,kind).overallScore,7.7);
+  assert.equal(validateAudit(item,kind).overallScore,7.6);
   assert.equal(first.core.craft.rationale,item.core.craft.rationale);
 });
 test('legacy evidence and effect are accepted but normalized to rationale',()=>{
@@ -56,11 +56,11 @@ test('legacy evidence and effect are accepted but normalized to rationale',()=>{
   assert.equal(validateAudit(item,kind).overallScore,null);
   assert.match(validateAudit(item,kind).validationWarnings.join(' '),/rationale/);
 });
-test('numerical integrity retains the 40/45/15 rubric split within 80% quality',()=>{
+test('numerical integrity retains the 40/45/15 rubric split within the 80/10/10 shares',()=>{
   const two={primary:'character',secondary:'rpg'};
   const item=fixture(two);
   for(const c of Object.values(item.specialists.rpg)) c.score=4;
-  assert.equal(validateAudit(supportLowScores(item),two).overallScore,8.0);
+  assert.equal(validateAudit(supportLowScores(item),two).overallScore,7.6);
   item.core.craft.score='10';
   assert.equal(validateAudit(item,two).overallScore,null);
 });
@@ -106,7 +106,7 @@ test('alternates and examples appear only when supplied, without individual grad
   assert.match(reportToMarkdown(audit),/Example dialogue and lasting voice/);
   assert.equal(Object.hasOwn(audit,'greetings'),false);
   const absent=fixture(kind,f);delete absent.profileGreetingCoverage;
-  assert.equal(validateAudit(absent,kind,false,{features:f}).overallScore,8.6);
+  assert.equal(validateAudit(absent,kind,false,{features:f}).overallScore,8.3);
   assert.match(validateAudit(absent,kind,false,{features:f}).optionalWarnings.join(' '),/profileGreetingCoverage/);
 });
 test('example dialogue remains temporary register instruction, not permanent lore or characterization',()=>{
@@ -227,7 +227,7 @@ test('single-home ownership distinguishes context economy, prose and outcomes',(
   assert.match(FOUNDATION,/Choose ONE scoring home per defect/);
   assert.match(CORE_CRITERIA.inference,/missing essential anchors/);
   assert.match(CORE_CRITERIA.craft,/intended experience through clarity/);
-  assert.match(FOUNDATION,/80% rubric quality, 10% slop cleanliness and 10% context efficiency/);
+  assert.match(FOUNDATION,/secures 80% of rubric quality.*each keep another 10% of it.*never raises a weak score/);
   assert.match(CORE_CRITERIA.inference,/world rules, causal relationships and state/);
   assert.match(FOUNDATION,/Sole owner of avoidable persistent wording/);
   assert.match(SPECIALISTS.rpg.criteria.mechanics,/prompt delivery and formatting conflicts belong to reliability/);

@@ -17,10 +17,10 @@ const report=(slop=0,context=0)=>{
   return r;
 };
 
-test('rubric quality is 80% and each independent slop index is exactly 10%',()=>{
-  assert.equal(validateAudit(report(),kind).overallScore,8.4);
-  assert.equal(validateAudit(report(100,0),kind).overallScore,7.4);
-  assert.equal(validateAudit(report(0,100),kind).overallScore,7.4);
+test('80% of rubric quality is secured and each independent slop index can cost exactly 10% of it',()=>{
+  assert.equal(validateAudit(report(),kind).overallScore,8);
+  assert.equal(validateAudit(report(100,0),kind).overallScore,7.2);
+  assert.equal(validateAudit(report(0,100),kind).overallScore,7.2);
   assert.equal(validateAudit(report(100,100),kind).overallScore,6.4);
   const zero=report(100,100);
   for(const c of [...Object.values(zero.core),...Object.values(zero.specialists.character)])c.score=0;
@@ -74,7 +74,7 @@ test('HTML, Markdown, comparison and JSON retain Context Slop evidence safely',(
   raw.contextSlop.evidence+='<img src=x onerror=alert(1)>';
   const r=validateAudit(raw,kind);
   const html=renderAudit(r),md=reportToMarkdown(r);
-  assert.match(html,/80% rubric quality/);
+  assert.match(html,/80% secured/);
   assert.match(html,/Context Slop/);
   assert.match(html,/25–40%/);
   assert.match(html,/&lt;img/);

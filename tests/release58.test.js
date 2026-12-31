@@ -77,12 +77,12 @@ test('evidence precedes scoring and summaries in both modes; new users keep the 
   assert.equal(Object.keys(one).at(-1),'datingProfile');
 });
 
-test('a catastrophic limitation remains visible at 8.2 without a second penalty or a cap',()=>{
+test('a catastrophic limitation remains visible at 7.8 without a second penalty or a cap',()=>{
   const raw=report();
   raw.specialists.character.behavioralRange.score=0;
   raw.findings=[flaw];
   const result=validate(raw);
-  assert.equal(result.overallScore,8.2);
+  assert.equal(result.overallScore,7.8);
   assert.equal(result.findings[0].field,'Description');
   const html=renderAudit(result);
   assert.match(html,/Critical findings/);
@@ -96,7 +96,7 @@ test('a catastrophic limitation remains visible at 8.2 without a second penalty 
   assert.equal(validate(raw).overallScore,result.overallScore);
   const historical=structuredClone(result);delete historical.findings;historical.appVersion='5.7.5';
   assert.doesNotMatch(renderAudit(historical),/Critical findings/);
-  assert.match(reportToMarkdown(historical),/8\.2\/10/);
+  assert.match(reportToMarkdown(historical),/7\.8\/10/);
 });
 
 test('duplicate slop charges, unsupported low grades and manufactured evidence withhold the grade',()=>{
@@ -187,11 +187,11 @@ test('low-confidence evidence reaches local review with no automatic additional 
 test('shared hybrid keys require explicit ownership, with no duplicate criterion charge',()=>{
   const {kind:k,a}=fixture('hybrid-agency');
   const raw=report(k,a),quote=a.data.first_mes;
-  raw.findings=[{...flaw,owner:'playerAgency',quote}];
+  raw.findings=[{...flaw,owner:'playerAgency',quote,critical:false}];
   const run=()=>validateAudit(raw,k,false,{card:a});
   assert.equal(run().overallScore,null);
   raw.findings[0].owner='scenarioCharacter.playerAgency';
-  assert.equal(run().overallScore,9.2);
+  assert.equal(run().overallScore,9);
 });
 
 test('estimates reflect modules, portraits, extra classification for the correct card and exact systems',()=>{
@@ -242,7 +242,7 @@ test('cross-card quotations never support the other half of a comparison',async 
   pair.cardB.findings=[flaw];
   t.mock.method(globalThis,'fetch',async()=>response(pair));
   const result=await runComparison(config,card,kind,other,kind);
-  assert.equal(result.cardA.overallScore,9.2);
+  assert.equal(result.cardA.overallScore,9);
   assert.equal(result.cardB.overallScore,null);
   assert.match(result.cardB.validationWarnings.join(' '),/Excerpt not found/);
 });
